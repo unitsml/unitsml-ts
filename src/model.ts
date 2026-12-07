@@ -681,6 +681,7 @@ export function toArray<T>(value: T | T[]): T[] {
 }
 
 const NAME_CHAR = /[\w:-]/;
+const WORD_CHAR = /[A-Za-z0-9_]/;
 
 /** The stored fragments' `name="value"` attributes, scanned without the
  * backtracking regex shapes CodeQL flags as polynomial ReDoS. */
@@ -713,13 +714,16 @@ function parseFragment(fragment: string | undefined): {
   inner: string;
 } {
   if (!fragment) return { tag: "mi", inner: "" };
-  const head = /^<(\w+)[^>]*>/.exec(fragment);
-  const tag = head?.[1];
-  if (!tag) return { tag: "mi", inner: fragment };
+  if (fragment[0] !== "<") return { tag: "mi", inner: fragment };
+  let nameEnd = 1;
+  while (nameEnd < fragment.length && WORD_CHAR.test(fragment[nameEnd]!)) nameEnd += 1;
+  const tag = fragment.slice(1, nameEnd);
+  const headEnd = tag === "" ? -1 : fragment.indexOf(">", nameEnd);
+  if (headEnd === -1) return { tag: "mi", inner: fragment };
   const tail = `</${tag}>`;
   if (!fragment.endsWith(tail)) return { tag: "mi", inner: fragment };
-  const attrString = head[0].slice(tag.length + 2, -1);
-  const inner = fragment.slice(head[0].length, fragment.length - tail.length);
+  const attrString = fragment.slice(nameEnd, headEnd);
+  const inner = fragment.slice(headEnd + 1, fragment.length - tail.length);
   return { tag: tag as MathmlNode["method"], attrs: parseAttrs(attrString), inner: escapeNonAscii(inner) };
 }
 
