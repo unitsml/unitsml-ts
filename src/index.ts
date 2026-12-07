@@ -46,12 +46,18 @@ export type { UnitRegisterEntryInput } from "./register.js";
 export { currentRegister } from "./register-scope.js";
 export type { QuantityOperand, QuantityScale, RationalInput, ScalarInput, QuantityKindSource } from "./quantity.js";
 export { stringToHtmlEntity, htmlEntityToUnicode } from "./mathml.js";
+export { configureAsciiUnits } from "./ascii.js";
+export type { AsciiUnitsSource } from "./ascii.js";
+export { ArtifactChecksumError, ArtifactLoadError } from "asciiunits";
+export type { ArtifactSource, AsciiUnitsOptions, ParseOptions, WasmSource } from "asciiunits";
 
+import type { ParseOptions } from "asciiunits";
 import { Parser } from "./parser.js";
 import type { Formula } from "./model.js";
 
 /** Parse a UnitsML AsciiUnits expression (with optional unitsml(...) wrap
- * and extras) into a Formula — the unitsml-ruby `Unitsml.parse` entry. */
-export async function parse(input: string): Promise<Formula> {
-  return new Parser(input).parse();
+ * and extras) into a Formula — the unitsml-ruby `Unitsml.parse` entry. An
+ * `artifact` in the options applies to this parse only. */
+export async function parse(input: string, options?: ParseOptions): Promise<Formula> {
+  return new Parser(input, options).parse();
 }

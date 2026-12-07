@@ -1,7 +1,8 @@
 // Parse pipeline: a port of unitsml-ruby's Unitsml::Parser (extras,
 // TreeMapper dispatch, build_formula, update_units_exponents, the
 // trailing "-" only_instance rule).
-import { parseShape, type AsciiUnitsTree } from "asciiunits";
+import type { AsciiUnitsTree, ParseOptions } from "asciiunits";
+import { parseShape } from "./ascii.js";
 import {
   Dimension,
   Extender,
@@ -28,15 +29,18 @@ export class Parser {
   readonly extras: Record<string, string> = {};
   readonly text: string;
   readonly origText: string;
+  /** The artifact source for this parser's parse, when the caller limits one. */
+  readonly options: ParseOptions;
 
-  constructor(text: string) {
+  constructor(text: string, options: ParseOptions = {}) {
     this.text = postExtras(stripEquation(text), this.extras);
     this.origText = this.text;
     this.text = this.text.replace(/−/g, "-");
+    this.options = options;
   }
 
   async parse(): Promise<Formula> {
-    const tree = await parseShape(this.text);
+    const tree = await parseShape(this.text, this.options);
     if (tree === null) throw new ParseError(this.text);
     const mapped = mapTree(tree as AsciiUnitsTree);
     const formula = buildFormula.call(this, mapped);
