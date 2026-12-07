@@ -680,10 +680,28 @@ export function toArray<T>(value: T | T[]): T[] {
   return Array.isArray(value) ? value : [value];
 }
 
-function innerOf(xmlFragment: string | undefined): string {
-  if (!xmlFragment) return "";
-  const match = xmlFragment.match(/^<[^>]*>(.*)<\/[^>]+>$/s);
-  return match ? match[1] : xmlFragment;
+const NAME_CHAR = /[\w:-]/;
+
+/** The stored fragments' `name="value"` attributes, scanned without the
+ * backtracking regex shapes CodeQL flags as polynomial ReDoS. */
+function parseAttrs(input: string): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  let i = 0;
+  while (i < input.length) {
+    while (i < input.length && !NAME_CHAR.test(input[i]!)) i += 1;
+    const nameStart = i;
+    while (i < input.length && NAME_CHAR.test(input[i]!)) i += 1;
+    const name = input.slice(nameStart, i);
+    if (input[i] !== "=") continue;
+    i += 1;
+    const quote = input[i];
+    if (quote !== '"' && quote !== "'") continue;
+    const valueEnd = input.indexOf(quote, i + 1);
+    if (valueEnd === -1) break;
+    attrs[name] = input.slice(i + 1, valueEnd);
+    i = valueEnd + 1;
+  }
+  return attrs;
 }
 
 /** Split a stored symbol fragment `<tag attrs>inner</tag>` into parts,
@@ -695,13 +713,13 @@ function parseFragment(fragment: string | undefined): {
   inner: string;
 } {
   if (!fragment) return { tag: "mi", inner: "" };
-  const match = fragment.match(/^<(\w+)([^>]*)>(.*)<\/\1>$/s);
-  if (!match) return { tag: "mi", inner: fragment };
-  const [, tag, attrString, inner] = match;
-  const attrs: Record<string, string> = {};
-  for (const m of attrString.matchAll(/([\w:-]+)=["']([^"']*)["']/g)) {
-    attrs[m[1]] = m[2];
-  }
-  return { tag: tag as MathmlNode["method"], attrs, inner: escapeNonAscii(inner) };
+  const head = /^<(\w+)[^>]*>/.exec(fragment);
+  const tag = head?.[1];
+  if (!tag) return { tag: "mi", inner: fragment };
+  const tail = `</${tag}>`;
+  if (!fragment.endsWith(tail)) return { tag: "mi", inner: fragment };
+  const attrString = head[0].slice(tag.length + 2, -1);
+  const inner = fragment.slice(head[0].length, fragment.length - tail.length);
+  return { tag: tag as MathmlNode["method"], attrs: parseAttrs(attrString), inner: escapeNonAscii(inner) };
 }
 
