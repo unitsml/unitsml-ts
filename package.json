@@ -15,8 +15,9 @@
     "smoke:workerd": "node scripts/smoke-workerd.mjs"
   },
   "dependencies": {
+    "@plurimath/mml": "github:plurimath/mml-ts#56afd1d6587fac143c2072c6d995aead0385891a",
     "asciiunits": "git+https://github.com/unitsml/asciiunits-ts.git#055e355757ded214b6b8fe65ee872d5f34754ded",
-    "unitsdb": "git+https://github.com/unitsml/unitsdb-ts.git#762dc6cf0c226df71816121b931242bff97ebce2"
+    "unitsdb": "git+https://github.com/unitsml/unitsdb-ts.git#b3de881bc7279a002064e7959cec7db42c5c89a4"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -54,6 +55,10 @@
     "./render": {
       "types": "./dist/render.d.ts",
       "import": "./dist/render.js"
+    },
+    "./mathml": {
+      "types": "./dist/mathml-serialize.d.ts",
+      "import": "./dist/mathml-serialize.js"
     }
   },
   "engines": {

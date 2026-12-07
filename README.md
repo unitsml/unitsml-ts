@@ -6,14 +6,43 @@ UnitsML in TypeScript — the native port of
 **No Opal** — this replaces the Opal-compiled `unitsml` npm
 package.
 
-Status: **core complete** — the parse pipeline (extras, sqrt→0.5 powers,
-`/` and `//` exponent inversion, prefix-only instances) and the UnitsML
-XML / AsciiMath renders match unitsml-ruby 0.6.11 on the frozen render
-oracle (87/87 cases; `npm run replay`). The oracle lives in
+Status: **render layer complete** — the parse pipeline (extras, sqrt→0.5
+powers, `/` and `//` exponent inversion, prefix-only instances) and all
+five renders (UnitsML XML, MathML, LaTeX, AsciiMath, Unicode, HTML) match
+unitsml-ruby 0.6.14 on the frozen render oracle generation 2 (87/87 cases;
+`npm run replay`). The oracle lives in
 https://github.com/unitsml/unitsml-testsuite[unitsml/unitsml-testsuite]
-— the same frozen corpus unitsml-ruby replays; the two `kcal_IT` cases are excluded pending
-an upstream mml fix. MathML, LaTeX, HTML and Unicode renders, and
-plurimath integration, are follow-ups on the mml-ts/amath-ts wave.
+— the same frozen corpus unitsml-ruby replays; the two `kcal_IT` cases are
+excluded pending an upstream mml fix. Plurimath integration stays a
+follow-up on the amath-ts wave.
+
+## MathML through the plurimath mml stack
+
+`import { toMathmlString } from "unitsml/mathml"` renders the `<math>`
+document the way unitsml-ruby's `Formula#to_mathml` does: the formula's
+node tree is converted to the generated mml v4 model classes of
+[`@plurimath/mml`](https://github.com/plurimath/mml-ts) (the TypeScript
+port of the mml gem unitsml-ruby builds documents with) and serialized by
+that stack. No MathML text is assembled by unitsml itself. It is
+asynchronous (the mml stack loads its XML engine) and currently qualified
+on Node; workerd needs a module-based engine init from moxml-ts, and the
+browser needs a browser-safe moxml-ts entry — both tracked upstream.
+`Formula#mathmlString()` remains the synchronous UnitsML-XML embed path
+(`<UnitSymbol type="MathMl">`), which must stay mml-free for the
+workerd/browser surfaces.
+
+```ts
+import { parse } from "unitsml";
+import { toMathmlString } from "unitsml/mathml";
+
+await toMathmlString(await parse("unitsml(mm*s^((-2)))"));
+// <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">…
+```
+
+The mml stack writes character data where the UnitsDB dataset preserves
+entity references (`µ` vs `&#xb5;`) and unifies attribute quoting, so
+MathML comparison against unitsml-ruby is semantic — exactly the contract
+the conv specs pin with `be_xml_equivalent_to`.
 
 ## Runtimes without a filesystem
 
