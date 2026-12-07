@@ -2,7 +2,7 @@
 // (lib/unitsml/{formula,unit,prefix,dimension,number,fenced,sqrt,
 // extender}.rb), including their render methods.
 import { Unitsdb, unitNistId, prefixNistId, type UnitRecord, type PrefixRecord, type DimensionRecord, type UnitSymbol, type DerivedBase, dimensionComponents } from "unitsdb";
-import { serializeMathml, mathTag, stringToHtmlEntity, escapeNonAscii, type MathmlNode } from "./mathml.js";
+import { serializeMathml, mathTag, stringToHtmlEntity, htmlEntityToUnicode, escapeNonAscii, type MathmlNode } from "./mathml.js";
 
 
 
@@ -317,11 +317,7 @@ export class Prefix extends BaseModel {
   override toMathml(_options: FormulaOptions): MathmlNode {
     // Ruby: string_to_html_entity(html_entity_to_unicode(symbols.html))
     const html = this.prefixSymbols?.html ?? this.symbolid ?? this.prefixName ?? "";
-    const decoded = html
-      .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-      .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
-      .replace(/&([a-zA-Z]+);/g, (name) => name);
-    return { method: "mi", value: stringToHtmlEntity(decoded) };
+    return { method: "mi", value: stringToHtmlEntity(htmlEntityToUnicode(html)) };
   }
 
   override toLatex(_options: FormulaOptions): string {
@@ -597,7 +593,9 @@ export class Formula extends BaseModel {
     return this.value.flatMap((obj) => toArray(obj.toMathml(options)));
   }
 
-  /** Root MathML document string (unitsml-ruby Formula#to_mathml string form). */
+  /** The UnitsML XML embed's MathMl UnitSymbol content. Synchronous and
+   * mml-free by design (workerd/browser surfaces); standalone MathML
+   * rendering is unitsml/mathml's mml-backed toMathmlString. */
   mathmlString(options: FormulaOptions = {}): string {
     const node = this.toMathml(options) as MathmlNode;
     return mathTag(node.children ?? []);

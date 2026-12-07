@@ -1,8 +1,13 @@
-// MathML emission — string-level composition of the shapes the mml gem
-// object graph produces in unitsml-ruby (attribute quoting and entity
-// forms preserved from the unitsml-ruby fixtures).
+// The unitsml MathML node tree — the semantic model Formula#toMathml
+// builds. Standalone MathML strings are written by the plurimath mml stack
+// (unitsml/mathml, src/mathml-serialize.ts). serializeMathml below is the
+// one remaining unitsml-owned MathML text writer, and only serves the
+// UnitsML XML embed (Formula#to_xml's MathMl UnitSymbol), which must stay
+// synchronous and mml-free for the workerd/browser surfaces; it is retired
+// when moxml-ts ships a browser-safe entry and module-based init for
+// workerd (tracked in lutaml/moxml-ts).
 export type MathmlNode = {
-  method: "math" | "mi" | "mo" | "mn" | "msup" | "mrow";
+  method: "math" | "mi" | "mo" | "mn" | "msup" | "msub" | "mrow";
   value?: string;
   attrs?: Record<string, string>;
   children?: MathmlNode[];
@@ -66,7 +71,20 @@ export function htmlEntityToUnicode(input: string): string {
       String.fromCodePoint(parseInt(hex, 16)),
     )
     .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
+    .replace(/&([a-zA-Z][a-zA-Z0-9]*);/g, (entity, name) =>
+      NAMED_ENTITIES[name] === undefined ? entity : NAMED_ENTITIES[name],
+    );
 }
+
+/** The named entities the UnitsDB symbol fields use (the rest of the
+ * dataset is numeric references); unknown names stay verbatim, and the
+ * render corpus replay fails loudly if a new one appears. */
+const NAMED_ENTITIES: Record<string, string> = {
+  micro: "µ",
+  nbsp: " ",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};

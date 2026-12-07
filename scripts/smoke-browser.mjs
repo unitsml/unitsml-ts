@@ -16,7 +16,7 @@
 //   BROWSER env may name the browser executable instead of --browser.
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync, copyFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
@@ -100,7 +100,10 @@ const specifiers = ["unitsml", "unitsml/render", "asciiunits", "unitsdb", "parsa
 const resolver = join(project, "resolve.mjs");
 writeFileSync(resolver, `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(specifiers)}.map(s => [s, import.meta.resolve(s)]))));`);
 const resolved = JSON.parse(execFileSync(process.execPath, ["--conditions=browser", resolver], { cwd: project, encoding: "utf8" }));
-const toHttp = (fileUrl) => "/" + relative(project, fileURLToPath(fileUrl)).split(sep).join("/");
+// Node resolves through symlinks and macOS tmpdirs realpath /var as /private/var;
+// compare realpaths or `..` segments collapse inside URL normalization.
+const projectReal = realpathSync(project);
+const toHttp = (fileUrl) => "/" + relative(projectReal, realpathSync(fileURLToPath(fileUrl))).split(sep).join("/");
 const imports = Object.fromEntries(Object.entries(resolved).map(([k, v]) => [k, toHttp(v)]));
 summary.importmap = imports;
 for (const [k, v] of Object.entries(imports)) {
@@ -114,7 +117,7 @@ const IMPORT = /(?:^|[;\s])(?:import|export)\s*(?:[^"'`;]*?\sfrom\s*)?["']([^"']
 const crawl = (httpPath) => {
   if (graph.has(httpPath)) return;
   graph.add(httpPath);
-  const file = join(project, httpPath);
+  const file = join(projectReal, httpPath);
   if (extname(file) !== ".js" && extname(file) !== ".mjs") return;
   const text = readFileSync(file, "utf8");
   for (const m of text.matchAll(IMPORT)) {

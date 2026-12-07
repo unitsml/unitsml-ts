@@ -1,20 +1,24 @@
 // Replays the SHARED unitsml-testsuite corpus (github.com/unitsml/
 // unitsml-testsuite, corpora/renders) — the same oracle unitsml-ruby
 // replays. CORPUS_DIR points at the checkout; the default expects the
-// testsuite cloned as a sibling of this repository.
-import { readFileSync } from "node:fs";
+// testsuite cloned as a sibling of this repository. Generation 2
+// (corpora/renders/v2) adds mathml/latex/html/unicode; it is preferred
+// when present, generation 1 stays the fallback.
+import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "../dist/index.js";
 import { toXml } from "../dist/render.js";
+import { toMathmlString } from "../dist/mathml-serialize.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CORPUS_DIR =
   process.env.CORPUS_DIR ??
   join(ROOT, "..", "unitsml-testsuite", "corpora", "renders");
-const corpus = JSON.parse(
-  readFileSync(join(CORPUS_DIR, "expected-renders.json"), "utf8"),
-);
+const corpusFile = existsSync(join(CORPUS_DIR, "v2", "expected-renders.json"))
+  ? join(CORPUS_DIR, "v2", "expected-renders.json")
+  : join(CORPUS_DIR, "expected-renders.json");
+const corpus = JSON.parse(readFileSync(corpusFile, "utf8"));
 
 const NAMED_ENTITIES = {
   micro: "µ", Omega: "Ω", deg: "°", prime: "′",
@@ -62,6 +66,21 @@ for (const entry of corpus.cases) {
     if (gotXml !== wantXml) {
       const at = [...gotXml].findIndex((ch, i) => ch !== wantXml[i]);
       mismatches.push(`xml at ${at}: got ${JSON.stringify(gotXml.slice(Math.max(0, at - 40), at + 80))}, want ${JSON.stringify(wantXml.slice(Math.max(0, at - 40), at + 80))}`);
+    }
+    if (expected.mathml !== undefined) {
+      const gotMathml = normalizeXml(await toMathmlString(formula));
+      const wantMathml = normalizeXml(expected.mathml);
+      if (gotMathml !== wantMathml) {
+        const at = [...gotMathml].findIndex((ch, i) => ch !== wantMathml[i]);
+        mismatches.push(`mathml at ${at}: got ${JSON.stringify(gotMathml.slice(Math.max(0, at - 40), at + 80))}, want ${JSON.stringify(wantMathml.slice(Math.max(0, at - 40), at + 80))}`);
+      }
+    }
+    for (const key of ["latex", "html", "unicode"]) {
+      if (expected[key] === undefined) continue;
+      const got = formula[`to${key[0].toUpperCase()}${key.slice(1)}`]();
+      if (got !== expected[key]) {
+        mismatches.push(`${key}: got ${JSON.stringify(got)}, want ${JSON.stringify(expected[key])}`);
+      }
     }
     if (mismatches.length === 0) passed += 1;
     else failures.push({ input, mismatches });
