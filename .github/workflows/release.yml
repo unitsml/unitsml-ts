@@ -93,6 +93,7 @@ jobs:
           # Qualify what is published: replay against the released ranges.
           npm run replay
           npm run replay:conversions
+          npm run smoke:workerd
         env:
           CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/renders
           CONVERSION_CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/conversions
