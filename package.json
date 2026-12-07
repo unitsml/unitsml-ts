@@ -11,15 +11,17 @@
     "replay": "node scripts/replay-oracle.ts",
     "replay:conversions": "node scripts/replay-conversions.ts",
     "prepare": "npm run build",
-    "smoke:browser": "node scripts/smoke-browser.mjs"
+    "smoke:browser": "node scripts/smoke-browser.mjs",
+    "smoke:workerd": "node scripts/smoke-workerd.mjs"
   },
   "dependencies": {
-    "asciiunits": "git+https://github.com/unitsml/asciiunits-ts.git#d4a3bc1598b34eb23d6b4b6d3ee2f3a7907a357e",
-    "unitsdb": "git+https://github.com/unitsml/unitsdb-ts.git#c2d3d851e0d196fd89ef8d7f9289b0e8d28aceb5"
+    "asciiunits": "git+https://github.com/unitsml/asciiunits-ts.git#055e355757ded214b6b8fe65ee872d5f34754ded",
+    "unitsdb": "git+https://github.com/unitsml/unitsdb-ts.git#762dc6cf0c226df71816121b931242bff97ebce2"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "^5.5.0"
+    "typescript": "^5.5.0",
+    "wrangler": "^4.171.0"
   },
   "license": "BSD-2-Clause",
   "repository": {
@@ -34,8 +36,20 @@
   ],
   "exports": {
     ".": {
+      "workerd": {
+        "types": "./dist/edge.d.ts",
+        "default": "./dist/edge.js"
+      },
+      "worker": {
+        "types": "./dist/edge.d.ts",
+        "default": "./dist/edge.js"
+      },
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./edge": {
+      "types": "./dist/edge.d.ts",
+      "default": "./dist/edge.js"
     },
     "./render": {
       "types": "./dist/render.d.ts",

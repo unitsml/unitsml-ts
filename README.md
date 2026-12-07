@@ -15,6 +15,37 @@ https://github.com/unitsml/unitsml-testsuite[unitsml/unitsml-testsuite]
 an upstream mml fix. MathML, LaTeX, HTML and Unicode renders, and
 plurimath integration, are follow-ups on the mml-ts/amath-ts wave.
 
+## Runtimes without a filesystem
+
+`parse()` runs on Cloudflare Workers and other edge runtimes. The bare
+`unitsml` specifier resolves to the `unitsml/edge` entry whenever the
+`workerd` or `worker` condition is active — wrangler's bundler and the
+Cloudflare Vite plugin activate both — and `import { parse } from
+"unitsml/edge"` selects that entry explicitly. It binds
+[`asciiunits/edge`](https://github.com/unitsml/asciiunits-ts), which embeds
+the grammar artifact and takes the parsanol engine as a wasm module, the only
+form Workers accept: they refuse wasm compiled from bytes at runtime.
+
+`parse(input, { artifact })` supplies an artifact — its exact JSON text, its
+bytes, a URL or a loader — for that call, and
+`configureAsciiUnits(options)` rebinds the module-level parser (the
+artifact, and where the entry supports it the engine wasm).
+
+A bundler that resolves neither condition — a Vite SSR build, as in Astro's
+Cloudflare adapter — selects the Node entry. Importing it stays side-effect
+free, and `parse()` then rejects with an `ArtifactLoadError` that names the
+remedies: add `workerd` and `worker` to `resolve.conditions`, import
+`unitsml/edge`, or pass the engine module:
+
+```ts
+import engine from "asciiunits/engine.wasm";
+import { configureAsciiUnits, parse } from "unitsml";
+await configureAsciiUnits({ wasm: engine });
+```
+
+`npm run smoke:workerd` qualifies the packed package on workerd both ways:
+through wrangler's own bundle, and through a Vite-like Node-condition bundle.
+
 ## Quantities and conversions
 
 Exact unit conversion ports unitsml-ruby `Unitsml::Conversion`,
@@ -98,6 +129,7 @@ match. The shared conformance corpora live in
 ```sh
 npm install
 npm run build && npm test
+npm run smoke:workerd   # the packed package on workerd (wrangler dev)
 ```
 
 `asciiunits` is pinned to a git commit because no published release has a

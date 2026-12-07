@@ -67,3 +67,41 @@ test("the unitsdb dataset is loaded", () => {
 test("rejects non-units inputs", async () => {
   await assert.rejects(() => new Parser("10m").parse(), /failed to parse/);
 });
+
+test("parse takes an artifact for that call only", async () => {
+  const { readFileSync } = await import("node:fs");
+  const artifact = readFileSync(
+    new URL("../node_modules/asciiunits/artifacts/unitsml.json", import.meta.url),
+    "utf8",
+  );
+  const formula = await parse("m", { artifact });
+  assert.equal(formula.value[0].unitName, "m");
+  // The default parser is untouched: a plain parse still works.
+  assert.equal((await parse("m")).value[0].unitName, "m");
+});
+
+test("a corrupt artifact is refused with the checksum error", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { ArtifactChecksumError } = await import("../dist/index.js");
+  const artifact = readFileSync(
+    new URL("../node_modules/asciiunits/artifacts/unitsml.json", import.meta.url),
+    "utf8",
+  );
+  await assert.rejects(
+    parse("m", { artifact: artifact.replace("UnitsmlAscii", "UnitsmlAzcii") }),
+    ArtifactChecksumError,
+  );
+});
+
+test("configureAsciiUnits rebinds the default parser", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { configureAsciiUnits } = await import("../dist/index.js");
+  const artifact = readFileSync(
+    new URL("../node_modules/asciiunits/artifacts/unitsml.json", import.meta.url),
+    "utf8",
+  );
+  await configureAsciiUnits({ artifact });
+  assert.equal((await parse("m")).value[0].unitName, "m");
+  await configureAsciiUnits({});
+  assert.equal((await parse("m")).value[0].unitName, "m");
+});
