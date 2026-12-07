@@ -181,7 +181,7 @@ summary.browser = { path: browser };
 const runPage = (mode, query) =>
   new Promise((resolveRun, rejectRun) => {
     const profile = join(out, `profile-${mode}-${Date.now()}`);
-    const child = spawn(browser, [
+    const child = spawn(browser, [ // codeql[js/shell-command-injection-from-environment] — operator-chosen browser executable for this local proof; scripts/ never ships
       "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
       "--disable-extensions", `--user-data-dir=${profile}`, `${origin}/index.html${query}`,
     ], { stdio: "ignore" });
