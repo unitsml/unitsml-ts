@@ -150,7 +150,7 @@ src/
 unitsml-ruby's spec suite is the porting oracle: for every input, the
 parse tree, UnitsML XML, MathML, LaTeX, AsciiMath and Unicode renders must
 match. The shared conformance corpora live in
-[asciiunits-testsuite](https://github.com/unitsml/asciiunits-testsuite).
+[unitsml-testsuite](https://github.com/unitsml/unitsml-testsuite).
 
 ## Development
 
