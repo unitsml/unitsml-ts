@@ -71,10 +71,9 @@ ConversionDefinition.fromXml(
 
 Errors are typed like the Ruby ones: `ConversionError`,
 `DimensionMismatchError`, `ScaleOperationError`. Quantity products and
-quotients with unit composition (Ruby `Quantity#*`/`#/`) are not ported
-yet. The data comes from the `unitsdb` package: canonical conversion,
-scale and reference-URI fields need a unitsdb release carrying the schema
-2.2.0 projection.
+quotients compose structurally like the Ruby `Quantity#*`/`#/`. The data
+comes from the `unitsdb` package (schema 2.2.0: canonical conversions,
+scales and reference URIs).
 
 Quantities can carry a data-declared kind, a UnitsDB quantity. Sums and
 differences of two typed quantities need the same quantity or a shared
