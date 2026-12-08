@@ -15,7 +15,7 @@
     "smoke:workerd": "node scripts/smoke-workerd.mjs"
   },
   "dependencies": {
-    "@plurimath/mml": "github:plurimath/mml-ts#56afd1d6587fac143c2072c6d995aead0385891a",
+    "@plurimath/mml": "github:plurimath/mml-ts#ba6d9a8589836c99af05f518d6c159998e643832",
     "asciiunits": "git+https://github.com/unitsml/asciiunits-ts.git#055e355757ded214b6b8fe65ee872d5f34754ded",
     "unitsdb": "git+https://github.com/unitsml/unitsdb-ts.git#b3de881bc7279a002064e7959cec7db42c5c89a4"
   },

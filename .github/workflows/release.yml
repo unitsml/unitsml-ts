@@ -54,10 +54,6 @@ jobs:
         run: |
           npm install
           npm run build
-        env:
-          # moxml-ts's prepare script (through the @plurimath/mml git pin)
-          # fetches its vendored wasm with the gh CLI.
-          GH_TOKEN: ${{ github.token }}
 
       - name: Check out the conformance corpus
         uses: actions/checkout@v4
@@ -99,7 +95,6 @@ jobs:
           npm run replay:conversions
           npm run smoke:workerd
         env:
-          GH_TOKEN: ${{ github.token }}
           CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/renders
           CONVERSION_CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/conversions
 

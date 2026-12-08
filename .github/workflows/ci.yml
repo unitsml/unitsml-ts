@@ -8,10 +8,6 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    env:
-      # moxml-ts's prepare script (through the @plurimath/mml git pin)
-      # fetches its vendored wasm with the gh CLI.
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       # Same unitsml-testsuite commit unitsml-ruby replays.
@@ -42,8 +38,6 @@ jobs:
       - run: npm run smoke:workerd
   browser:
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
