@@ -15,6 +15,7 @@ import {
   toXml,
 } from "unitsml";
 import * as edge from "unitsml/edge";
+import { toMathmlString } from "unitsml/mathml";
 
 const checks = [];
 // The cause chain matters here: the engine's own error sits under ours.
@@ -67,8 +68,16 @@ export default {
       return ascii;
     });
     await check("toXml renders the UnitsML document", async () => {
-      const xml = toXml(await parse("unitsml(dB)"));
+      const xml = await toXml(await parse("unitsml(dB)"));
       expect(/<Unit[ >]/.test(xml) && /xml:id="U_NISTu155"/.test(xml), xml.slice(0, 200));
+      // The MathMl symbol is the mml stack's document, written on the XML
+      // engines unitsml/edge binds as wasm modules.
+      expect(/<UnitSymbol type="MathMl">\s*<math [^>]*display="block"/.test(xml), xml.slice(0, 400));
+    });
+    await check("MathML renders through the mml stack's engine modules", async () => {
+      const mathml = await toMathmlString(await parse("unitsml(mm*s^((-2)))"));
+      expect(/<msup>\s*<mi mathvariant="normal">s<\/mi>\s*<mrow>\s*<mo>\(<\/mo>\s*<mrow>\s*<mo>−<\/mo>\s*<mn>2<\/mn>/.test(mathml), mathml);
+      return mathml.length;
     });
     await check("bad input is a ParseError, not a load error", async () => {
       const error = await refusal(new Parser("10m").parse(), "ParseError");

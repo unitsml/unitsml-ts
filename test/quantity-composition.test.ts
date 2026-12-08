@@ -179,8 +179,8 @@ test("operands: the result has its own tree and leaves operands untouched (:240,
   const metre = new Unit("m");
   const speed = quantityProduct(await parse("m"), await parse("s"), "/") as Formula;
   const quantity = await q("m", 6);
-  const snapshot = () => [toXml(quantity.formula!), toXml(speed), JSON.stringify(leaves(speed.value).map(power)), metre.unitName, metre.powerNumerator];
-  const before = snapshot();
+  const snapshot = async () => [await toXml(quantity.formula!), await toXml(speed), JSON.stringify(leaves(speed.value).map(power)), metre.unitName, metre.powerNumerator];
+  const before = await snapshot();
   for (const result of [quantity.times(metre), quantity.dividedBy(speed)]) {
     assert.notEqual(result.formula, speed);
     assert.notEqual(result.formula, quantity.formula);
@@ -188,7 +188,7 @@ test("operands: the result has its own tree and leaves operands untouched (:240,
     first.powerNumerator = new Number_("9");
     result.formula!.value.length = 0;
   }
-  assert.deepEqual(snapshot(), before);
+  assert.deepEqual(await snapshot(), before);
 });
 
 // --- gates (spec :264) ---
@@ -265,10 +265,10 @@ test("chained: formulas carry through +, -, * and / (:351)", async () => {
 test("isolation: composition does not mutate either operand (:363)", async () => {
   const a = await q("km^2", 4);
   const b = await q("s^((-2))", 2);
-  const snap = () => [toXml(a.formula!), toXml(b.formula!), a.normText, b.normText];
-  const before = snap();
+  const snap = async () => [await toXml(a.formula!), await toXml(b.formula!), a.normText, b.normText];
+  const before = await snap();
   for (const r of [a.times(b), a.dividedBy(b), b.dividedBy(a)]) r.dimensionVector();
-  assert.deepEqual(snap(), before);
+  assert.deepEqual(await snap(), before);
 });
 
 test("isolation: scalar and additive results get independent trees (:373, :390)", async () => {
@@ -350,7 +350,7 @@ test("baseline: recorded dimension-leaf rows (:543)", async () => {
   await assert.rejects(async () => (await q("dim_L")).plus(await q("m")), DimensionMismatchError);
   await assert.rejects(async () => (await q("dim_L")).times(await q("m")), MixedTermsError);
   const quotient = (await q("dim_M")).dividedBy(await q("dim_L"));
-  assert.equal(toXml(quotient.formula!), toXml(await parse("dim_M/dim_L")));
+  assert.equal(await toXml(quotient.formula!), await toXml(await parse("dim_M/dim_L")));
 });
 
 test("baseline: recorded interval and ratio scale rows (:559, :568)", async () => {
@@ -460,9 +460,9 @@ test("parser independence: String entries go only through Quantity.parse (:460)"
 
 test("parsed dimension division inverts the dimension after / (composite_spec 7595cc1)", async () => {
   for (const [text, id] of [["dim_L/dim_T", "D_LT-1"], ["dim_L/dim_T^2", "D_LT-2"], ["dim_M/dim_L^-3", "D_L3M"]]) {
-    assert.ok(toXml(await parse(text)).includes(`xml:id="${id}"`), text);
+    assert.ok((await toXml(await parse(text))).includes(`xml:id="${id}"`), text);
   }
-  assert.equal(toXml(await parse("dim_L/dim_T")), toXml(await parse("dim_L*dim_T^-1")));
+  assert.equal(await toXml(await parse("dim_L/dim_T")), await toXml(await parse("dim_L*dim_T^-1")));
   const quotient = new Quantity(2, await parse("dim_L")).dividedBy(new Quantity(1, await parse("dim_T")));
   assert.equal(quotient.normText, "dim_L*dim_T^(-1)");
 });

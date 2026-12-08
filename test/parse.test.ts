@@ -39,14 +39,14 @@ test("extras capture name and quantity", async () => {
 test("trailing dash marks the prefix-only instance", async () => {
   const formula = await parse("unitsml(d-)");
   assert.equal(formula.normText, "d-");
-  const xml = toXml(formula);
+  const xml = await toXml(formula);
   assert.match(xml, /<Prefix xmlns:xml=/);
   assert.match(xml, /<PrefixName xml:lang="en">deci<\/PrefixName>/);
 });
 
 test("registered decibel resolves to the NIST identity", async () => {
   const formula = await parse("unitsml(dB)");
-  const xml = toXml(formula);
+  const xml = await toXml(formula);
   assert.match(xml, /xml:id="U_NISTu155"/);
   assert.match(xml, /<UnitName xml:lang="en">decibel<\/UnitName>/);
 });

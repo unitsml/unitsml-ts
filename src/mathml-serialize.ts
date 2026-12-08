@@ -5,14 +5,14 @@
 // classes and serializes with stringifyMath4. No MathML text is ever
 // assembled by hand here.
 //
-// Qualified runtime: Node. The mml stack loads its XML engine (Moxml WASM)
-// through node:fs on its own; workerd needs an explicit engine-module init
-// first (moxml-ts#initEngine with a module), and browser bundling needs a
-// browser-safe moxml-ts entry — both upstream.
+// The XML engines initialize per runtime through src/xml-runtime.ts: Node
+// and the browser on their own, Cloudflare Workers through the modules
+// unitsml/edge binds (or configureMathml).
 import { stringifyMath4, v4, type MathML4 } from "@plurimath/mml";
 import { htmlEntityToUnicode, type MathmlNode } from "./mathml.js";
 import type { Formula, FormulaOptions } from "./model.js";
 import { toArray } from "./model.js";
+import { mathmlReady } from "./xml-runtime.js";
 
 type MmlElementClass =
   | typeof v4.MmlV4Math_mml_v4
@@ -53,11 +53,13 @@ export function mathmlModel(input: MathmlNode | MathmlNode[]): MathML4 {
 }
 
 /** The unitsml-ruby `Formula#to_mathml` string: the root `<math>` document
- * the mml stack writes for the formula's node tree. */
+ * the mml stack writes for the formula's node tree. Resolves once the XML
+ * engines can serialize. */
 export async function toMathmlString(
   formula: Formula,
   options: FormulaOptions = {},
 ): Promise<string> {
+  await mathmlReady();
   return stringifyMath4(mathmlModel(formula.toMathml(options)));
 }
 

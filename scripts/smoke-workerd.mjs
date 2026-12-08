@@ -89,13 +89,14 @@ try {
   } catch (error) {
     throw new Error(`wrangler deploy --dry-run failed\n${error.stdout}${error.stderr}`);
   }
-  const wasmFile = readdirSync(out).find((file) => file.endsWith(".wasm"));
-  const wasm = wasmFile ? readFileSync(join(out, wasmFile)) : null;
-  if (!wasm?.subarray(0, 4).equals(Buffer.from([0x00, 0x61, 0x73, 0x6d]))) {
-    throw new Error(`the deployable worker does not carry the engine as a wasm module: ${readdirSync(out)}`);
+  const wasmFiles = readdirSync(out).filter((file) => file.endsWith(".wasm")).sort();
+  const wasm = wasmFiles.map((file) => readFileSync(join(out, file)));
+  // The parsanol engine and the mml stack's two XML engines, all as modules.
+  if (wasm.length !== 3 || wasm.some((bytes) => !bytes.subarray(0, 4).equals(Buffer.from([0x00, 0x61, 0x73, 0x6d])))) {
+    throw new Error(`the deployable worker does not carry its engines as wasm modules: ${wasmFiles}`);
   }
-  failed += await drive("wrangler bundle", main, { mode: "default", checks: 9 });
-  console.log(`         ${size}; engine uploaded as a wasm module (${(wasm.length / 1024).toFixed(0)} KiB)`);
+  failed += await drive("wrangler bundle", main, { mode: "default", checks: 10 });
+  console.log(`         ${size}; ${wasm.length} wasm modules uploaded (${wasm.map((bytes) => (bytes.length / 1024).toFixed(0)).join(" + ")} KiB)`);
 
   // 3. What a Vite SSR build ships: Node conditions, no "workerd".
   const esbuild = await import(pathToFileURL(wranglerRequire.resolve("esbuild")).href);
@@ -109,6 +110,10 @@ try {
     platform: "neutral",
     target: "es2022",
     conditions: ["module", "node"],
+    // esbuild's neutral platform consults no main fields on its own; a
+    // package without an exports map (@xmldom/xmldom) is reached through
+    // its main field the way any real bundler reaches it.
+    mainFields: ["module", "main"],
     // A Vite SSR build leaves Node builtins and wasm assets to the runtime
     // and the deploy tool; wrangler resolves both (nodejs_compat shims the
     // builtins, and asciiunits/engine.wasm becomes a module).
@@ -118,7 +123,7 @@ try {
   // Uploaded the way a framework build is: wrangler bundles it again, which
   // is also what turns Node builtins into its compat shims.
   const viteConfig = config("unitsml-vite-like", viteLike);
-  failed += await drive("Vite-like bundle", viteConfig, { mode: "node-entry", checks: 5 });
+  failed += await drive("Vite-like bundle", viteConfig, { mode: "node-entry", checks: 7 });
   console.log("         the Node entry selected, engine not embedded");
 } finally {
   rmSync(scratch, { recursive: true, force: true });

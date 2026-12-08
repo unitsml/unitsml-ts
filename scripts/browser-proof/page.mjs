@@ -3,6 +3,7 @@
 // Posts every check's outcome to /report; the harness asserts the counts.
 import { parse, Parser, ParseError, Quantity, Formula, Unitsdb, DimensionMismatchError } from "unitsml";
 import { toXml } from "unitsml/render";
+import { toMathmlString } from "unitsml/mathml";
 import {
   createAsciiUnits,
   parse as asciiParse,
@@ -67,11 +68,20 @@ await check("unit parse -> Formula -> renders", async () => {
   expect(f instanceof Formula, `not a Formula: ${f?.constructor?.name}`);
   const ascii = f.toAsciimath();
   expect(ascii === "mm*s^-2", ascii);
-  const mathml = f.mathmlString();
-  expect(/<math|<mi|<mrow|<msup/.test(mathml), mathml.slice(0, 120));
-  const xml = toXml(f);
+  const xml = await toXml(f);
   expect(/<Unit[ >]/.test(xml) && /xml:id=/.test(xml), xml.slice(0, 200));
-  return { ascii, mathmlLength: mathml.length, xmlLength: xml.length };
+  return { ascii, xmlLength: xml.length };
+});
+await check("MathML renders through the mml stack's own engines in the browser", async () => {
+  // The XML engines are wasm the mml stack fetches for itself here; the
+  // UnitsML document's MathMl symbol is the same document.
+  const f = await parse("unitsml(mm*s^((-2)))");
+  const mathml = await toMathmlString(f);
+  expect(/^<math xmlns="http:\/\/www\.w3\.org\/1998\/Math\/MathML" display="block">/.test(mathml), mathml.slice(0, 160));
+  expect(/<msup>\s*<mi mathvariant="normal">s<\/mi>\s*<mrow>\s*<mo>\(<\/mo>\s*<mrow>\s*<mo>−<\/mo>\s*<mn>2<\/mn>\s*<\/mrow>\s*<mo>\)<\/mo>/.test(mathml), mathml.slice(0, 400));
+  const xml = await toXml(f);
+  expect(/<UnitSymbol type="MathMl">\s*<math [^>]*display="block">/.test(xml), xml.slice(0, 400));
+  return { mathmlLength: mathml.length, xmlLength: xml.length };
 });
 await check("quotient parse J/kg*K", async () => {
   const ascii = (await parse("unitsml(J/kg*K)")).toAsciimath();

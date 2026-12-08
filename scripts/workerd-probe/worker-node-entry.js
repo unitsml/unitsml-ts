@@ -5,9 +5,12 @@
 // free, the failure must be a typed error that names unitsml's remedies, and
 // a caller who supplies the engine as a wasm module must parse. Reports each
 // check as JSON for scripts/smoke-workerd.mjs to assert.
-import { Parser, configureAsciiUnits, parse } from "unitsml";
-// Left to the next bundler (wrangler), which turns it into a module.
+import { MathmlEngineLoadError, Parser, configureAsciiUnits, configureMathml, parse, toXml } from "unitsml";
+import { toMathmlString } from "unitsml/mathml";
+// Left to the next bundler (wrangler), which turns them into modules.
 import engine from "asciiunits/engine.wasm";
+import xmlEngine from "unitsml/xml-engine.wasm";
+import xmlModel from "unitsml/xml-model.wasm";
 
 const checks = [];
 // The cause chain matters here: the engine's own error sits under ours.
@@ -68,6 +71,29 @@ export default {
         (caught) => caught,
       );
       expect(bad?.name === "ParseError", "10m accepted");
+    });
+    await check("toXml before the XML engines are bound is a typed load error naming the remedies", async () => {
+      const formula = await parse("unitsml(dB)");
+      const error = await toXml(formula).then(
+        () => null,
+        (caught) => caught,
+      );
+      expect(error?.name === "MathmlEngineLoadError", `expected MathmlEngineLoadError, got ${error?.name}: ${error?.message}`);
+      expect(/unitsml\/edge/.test(error.message), `no unitsml remedy in: ${error.message}`);
+      expect(/configureMathml/.test(error.message), `no configure remedy in: ${error.message}`);
+      expect(/Cloudflare Workers/.test(error.message), `no diagnosis in: ${error.message}`);
+      return error.message;
+    });
+    await check("configureMathml with the engine modules makes toXml and MathML render", async () => {
+      expect(xmlEngine instanceof WebAssembly.Module, "the xml-engine import is not a module");
+      expect(xmlModel instanceof WebAssembly.Module, "the xml-model import is not a module");
+      await configureMathml({ engine: xmlEngine, model: xmlModel });
+      const formula = await parse("unitsml(dB)");
+      const xml = await toXml(formula);
+      expect(/<UnitSymbol type="MathMl">\s*<math [^>]*display="block"/.test(xml), xml.slice(0, 400));
+      const mathml = await toMathmlString(formula);
+      expect(/<mi mathvariant="normal">dB<\/mi>/.test(mathml), mathml);
+      return mathml.length;
     });
     return Response.json({ mode: "node-entry", checks });
   },

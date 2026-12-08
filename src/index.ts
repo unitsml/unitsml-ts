@@ -3,6 +3,9 @@ export * from "unitsdb";
 export { Parser, ParseError, mapTree, updateUnitsExponents } from "./parser.js";
 export * from "./utility.js";
 export { toXml } from "./render.js";
+export { toMathmlString, mathmlModel } from "./mathml-serialize.js";
+export { configureMathml, MathmlEngineLoadError } from "./xml-runtime.js";
+export type { MathmlOptions, XmlWasmInput } from "./xml-runtime.js";
 export { Rational } from "./rational.js";
 export {
   ConversionError,
