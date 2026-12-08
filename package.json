@@ -6,7 +6,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node scripts/embed-xml-engines.mjs && tsc -p tsconfig.json",
     "test": "node --test",
     "replay": "node scripts/replay-oracle.ts",
     "replay:conversions": "node scripts/replay-conversions.ts",
@@ -33,7 +33,8 @@
     "access": "public"
   },
   "files": [
-    "dist"
+    "dist",
+    "vendor"
   ],
   "exports": {
     ".": {
@@ -59,7 +60,9 @@
     "./mathml": {
       "types": "./dist/mathml-serialize.d.ts",
       "import": "./dist/mathml-serialize.js"
-    }
+    },
+    "./xml-engine.wasm": "./vendor/xml-engine.wasm",
+    "./xml-model.wasm": "./vendor/xml-model.wasm"
   },
   "engines": {
     "node": ">=24"

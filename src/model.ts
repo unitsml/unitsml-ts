@@ -2,7 +2,7 @@
 // (lib/unitsml/{formula,unit,prefix,dimension,number,fenced,sqrt,
 // extender}.rb), including their render methods.
 import { Unitsdb, unitNistId, prefixNistId, type UnitRecord, type PrefixRecord, type DimensionRecord, type UnitSymbol, type DerivedBase, dimensionComponents } from "unitsdb";
-import { serializeMathml, mathTag, stringToHtmlEntity, htmlEntityToUnicode, escapeNonAscii, type MathmlNode } from "./mathml.js";
+import { stringToHtmlEntity, htmlEntityToUnicode, escapeNonAscii, type MathmlNode } from "./mathml.js";
 
 
 
@@ -591,14 +591,6 @@ export class Formula extends BaseModel {
       return { method: "math", children, ...( {}) } as MathmlNode;
     }
     return this.value.flatMap((obj) => toArray(obj.toMathml(options)));
-  }
-
-  /** The UnitsML XML embed's MathMl UnitSymbol content. Synchronous and
-   * mml-free by design (workerd/browser surfaces); standalone MathML
-   * rendering is unitsml/mathml's mml-backed toMathmlString. */
-  mathmlString(options: FormulaOptions = {}): string {
-    const node = this.toMathml(options) as MathmlNode;
-    return mathTag(node.children ?? []);
   }
 
   override toLatex(options: FormulaOptions = {}): string {

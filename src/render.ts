@@ -13,7 +13,9 @@ import {
   floatToDisplay,
 } from "./utility.js";
 
-export function toXml(formula: Formula, options: Record<string, unknown> = {}): string {
+/** The unitsml-ruby `Formula#to_xml` document. Asynchronous: its MathMl
+ * UnitSymbol is written by the mml stack. */
+export async function toXml(formula: Formula, options: Record<string, unknown> = {}): Promise<string> {
   const updated = formula.updateOptions(options);
   const dimensions = formula.extractDimensions(formula.value);
   if (dimensions.length > 0) {
@@ -25,13 +27,13 @@ export function toXml(formula: Formula, options: Record<string, unknown> = {}): 
   return unitsXml(formula, updated);
 }
 
-function unitsXml(formula: Formula, options: Record<string, unknown>): string {
+async function unitsXml(formula: Formula, options: Record<string, unknown>): Promise<string> {
   const allUnits = formula.extractUnits(formula.value);
   const normText = allUnits.map((u) => u.xmlPostprocessName).join("*");
   // Ruby runs units2dimensions over a second extract — its dups absorb
   // the decomposition's power mutations, keeping render units clean.
   const dims = units2dimensions(formula.extractUnits(formula.value));
-  const main = unitXml(
+  const main = await unitXml(
     allUnits,
     formula,
     dims,

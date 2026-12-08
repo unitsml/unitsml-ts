@@ -23,21 +23,42 @@ document the way unitsml-ruby's `Formula#to_mathml` does: the formula's
 node tree is converted to the generated mml v4 model classes of
 [`@plurimath/mml`](https://github.com/plurimath/mml-ts) (the TypeScript
 port of the mml gem unitsml-ruby builds documents with) and serialized by
-that stack. No MathML text is assembled by unitsml itself. It is
-asynchronous (the mml stack loads its XML engine) and currently qualified
-on Node; workerd needs a module-based engine init from moxml-ts, and the
-browser needs a browser-safe moxml-ts entry — both tracked upstream.
-`Formula#mathmlString()` remains the synchronous UnitsML-XML embed path
-(`<UnitSymbol type="MathMl">`), which must stay mml-free for the
-workerd/browser surfaces.
+that stack. No MathML text is assembled by unitsml itself.
+
+`toMathmlString` — and therefore `toXml`'s `<UnitSymbol type="MathMl">`
+embed, the only remaining MathML path — is asynchronous because it waits
+on the mml stack's XML engines. Those engines live on the two wasm tiers
+of [`moxml-ts`](https://github.com/lutaml/moxml-ts) that
+`@plurimath/mml` depends on, and where they load from differs per
+runtime:
+
+- **Node** reads this package's own copies, `vendor/xml-engine.wasm` and
+  `vendor/xml-model.wasm` — byte-copied from the pinned moxml-ts release
+  by `npm run build` and checked against the digests in `src/xml-pins.ts`
+  (a dependency bump that changes them stops the build). No network, no
+  node builtins beyond `fs` for those two reads.
+- **Cloudflare Workers** cannot read files, so the `unitsml/edge` entry
+  binds both wasm modules at import time — the only form Workers accept.
+  Other edge contexts (or a hand-rolled bundle) pass the modules with
+  `configureMathml({ engine, model })`; the failure before that is a
+  typed `MathmlEngineLoadError` naming the remedies.
+- **Browsers** let moxml-ts fetch its own bundles relative to its module
+  URL; both entries import side-effect free, so `parse` and the renders
+  stay inert until called.
+
+`npm run smoke:workerd` and `npm run smoke:browser` qualify the packed
+package on workerd (wrangler's bundle and a Vite-like Node-condition
+bundle) and in the browser, including the MathML embed inside `toXml`.
 
 ```ts
-import { parse } from "unitsml";
+import { parse, toXml } from "unitsml";
 import { toMathmlString } from "unitsml/mathml";
 
 await toMathmlString(await parse("unitsml(mm*s^((-2)))"));
 // <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">…
-```
+
+await toXml(await parse("unitsml(mm*s^((-2)))"));
+// <UnitsML …><UnitSymbol type="MathMl"><math … display="block">…
 
 The mml stack writes character data where the UnitsDB dataset preserves
 entity references (`µ` vs `&#xb5;`) and unifies attribute quoting, so

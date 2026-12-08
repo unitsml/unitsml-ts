@@ -61,7 +61,7 @@ for (const entry of corpus.cases) {
     if (formula.toAsciimath() !== expected.asciimath) {
       mismatches.push(`asciimath: got ${JSON.stringify(formula.toAsciimath())}, want ${JSON.stringify(expected.asciimath)}`);
     }
-    const gotXml = normalizeXml(toXml(formula));
+    const gotXml = normalizeXml(await toXml(formula));
     const wantXml = normalizeXml(expected.xml);
     if (gotXml !== wantXml) {
       const at = [...gotXml].findIndex((ch, i) => ch !== wantXml[i]);

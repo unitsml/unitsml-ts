@@ -26,6 +26,7 @@ import {
   type PrefixRecord,
 } from "unitsdb";
 import { stringToHtmlEntity } from "./mathml.js";
+import { toMathmlString } from "./mathml-serialize.js";
 
 export const U2D: Record<string, { dimension: string; order: number; symbol: string }> = {
   m: { dimension: "Length", order: 1, symbol: "L" },
@@ -285,20 +286,20 @@ function esc(text: string): string {
     .replace(/>/g, "&gt;");
 }
 
-export function unitXml(
+export async function unitXml(
   units: Unit[],
   formula: Formula,
   dims: DimensionEntry[] | undefined,
   normText: string,
   name: string | undefined,
   options: Record<string, unknown>,
-): string {
+): Promise<string> {
   const idAttr = ` xml:id="${esc(unitId(normText))}"`;
   const dimUrl = dims ? ` dimensionURL="#${dimId(dims)}"` : "";
   void idAttr;
   const systems = unitSystemXml(units);
   const unitNameXml = `  <UnitName xml:lang="en">${esc(name ?? unitEnName(unitInstance(normText) ?? {}) ?? normText)}</UnitName>`;
-  const symbols = unitsymbolsXml(formula, options);
+  const symbols = await unitsymbolsXml(formula, options);
   const roots = rootUnitsXml(units);
   return `<Unit xmlns="${UNITSML_NS}"${dimUrl}${idAttr}>\n${systems}${unitNameXml}\n${symbols}${roots}\n</Unit>`;
 }
@@ -321,9 +322,10 @@ function unitSystemXml(units: Unit[]): string {
   return parts.join("\n") + (parts.length ? "\n" : "");
 }
 
-function unitsymbolsXml(formula: Formula, options: Record<string, unknown>): string {
+async function unitsymbolsXml(formula: Formula, options: Record<string, unknown>): Promise<string> {
   const html = `  <UnitSymbol type="HTML">${formula.toHtml(options as never)}</UnitSymbol>`;
-  const mathml = `  <UnitSymbol type="MathMl">\n${formula.mathmlString(options as never)}\n  </UnitSymbol>`;
+  // The MathMl symbol is the MathML document the mml stack writes (Formula#to_mathml).
+  const mathml = `  <UnitSymbol type="MathMl">\n${await toMathmlString(formula, options as never)}\n  </UnitSymbol>`;
   return `${html}\n${mathml}\n`;
 }
 

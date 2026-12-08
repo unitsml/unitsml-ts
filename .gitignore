@@ -1,3 +1,5 @@
 node_modules/
 dist/
 .build/
+# The mml stack's XML engines, vendored by scripts/embed-xml-engines.mjs
+vendor/
