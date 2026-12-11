@@ -64,3 +64,4 @@ import type { Formula } from "./model.js";
 export async function parse(input: string, options?: ParseOptions): Promise<Formula> {
   return new Parser(input, options).parse();
 }
+export * from "./localization.js";
