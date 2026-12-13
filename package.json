@@ -62,6 +62,10 @@
       "types": "./dist/mathml-serialize.d.ts",
       "import": "./dist/mathml-serialize.js"
     },
+    "./localization": {
+      "types": "./dist/localization.d.ts",
+      "import": "./dist/localization.js"
+    },
     "./xml-engine.wasm": "./vendor/xml-engine.wasm",
     "./xml-model.wasm": "./vendor/xml-model.wasm"
   },
