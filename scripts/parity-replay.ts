@@ -39,8 +39,11 @@ const NAMED_ENTITIES = {
 };
 
 function normalizeXml(xml) {
+  // The xml prefix is predefined by XML, so declaring it is a serializer
+  // choice: one runtime emits xmlns:xml on an element, the other does not.
   return decodeEntities(
-    xml.replace(/>\s+</g, "><").replace(/\s+/g, " ").replace(/"/g, "'"),
+    xml.replace(/>\s+</g, "><").replace(/\s+/g, " ").replace(/"/g, "'")
+      .replace(/ xmlns:xml='[^']*'/g, ""),
   ).trim();
 }
 
