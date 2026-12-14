@@ -10,6 +10,7 @@
     "test": "node --test",
     "replay": "node scripts/replay-oracle.ts",
     "replay:conversions": "node scripts/replay-conversions.ts",
+    "parity": "node scripts/parity-replay.ts",
     "prepare": "npm run build",
     "smoke:browser": "node scripts/smoke-browser.mjs",
     "smoke:workerd": "node scripts/smoke-workerd.mjs"
