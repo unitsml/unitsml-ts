@@ -6,11 +6,12 @@ UnitsML in TypeScript — the native port of
 **No Opal** — this replaces the Opal-compiled `unitsml` npm
 package.
 
-Status: **render layer complete** — the parse pipeline (extras, sqrt→0.5
-powers, `/` and `//` exponent inversion, prefix-only instances) and all
-five renders (UnitsML XML, MathML, LaTeX, AsciiMath, Unicode, HTML) match
-unitsml-ruby 0.6.14 on the frozen render oracle generation 2 (87/87 cases;
-`npm run replay`). The oracle lives in
+Status: **render layer complete** — the parse pipeline (extras including
+the `value:` option of the SI Brochure spacing law, sqrt→0.5 powers, `/`
+and `//` exponent inversion, prefix-only instances) and all five renders
+(UnitsML XML, MathML, LaTeX, AsciiMath, Unicode, HTML) match unitsml-ruby
+on the frozen render oracle generation 4 (91/91 cases; `npm run replay`).
+The oracle lives in
 https://github.com/unitsml/unitsml-testsuite[unitsml/unitsml-testsuite]
 — the same frozen corpus unitsml-ruby replays; the two `kcal_IT` cases are
 excluded pending an upstream mml fix. Plurimath integration stays a
