@@ -27,6 +27,7 @@ import {
 } from "unitsdb";
 import { stringToHtmlEntity } from "./mathml.js";
 import { toMathmlString } from "./mathml-serialize.js";
+import { QuantityKind } from "./quantity-kind.js";
 
 export const U2D: Record<string, { dimension: string; order: number; symbol: string }> = {
   m: { dimension: "Length", order: 1, symbol: "L" },
@@ -436,9 +437,9 @@ function dimIdToDimensions(dimIdValue: string): DimComponent[] | undefined {
 export function unitDimensionId(unit: UnitRecord | undefined): string | undefined {
   if (!unit) return undefined;
   if (unit.dimension_reference?.id) return unit.dimension_reference.id;
-  const quantityId = unit.quantity_references?.[0]?.id;
-  const quantity = quantityInstance(quantityId);
-  return quantity?.dimension_reference?.id;
+  // The primary quantity, selected by the data's primary flag, not by the
+  // order of quantity_references (unitsml-ruby unit_dimension_id).
+  return QuantityKind.primaryFor(unit)?.dimensionId;
 }
 
 export function quantityInstance(id: string | undefined) {

@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: unitsml/unitsml-testsuite
-          ref: 48330793a2c21bae2c411747715fc71c42e713b9
+          ref: d6198c3a12bae4c9887246c4bcca949136bc39f8
           path: unitsml-testsuite
       - name: Vendored F40 fixtures match the pinned testsuite
         run: |

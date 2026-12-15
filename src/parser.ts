@@ -59,7 +59,7 @@ function stripEquation(text: string): string {
 }
 
 function postExtras(text: string, extras: Record<string, string>): string {
-  const regexp = /(quantity|name|symbol|multiplier):\s*/;
+  const regexp = /(quantity|name|symbol|multiplier|value):\s*/;
   if (!regexp.test(text)) return text;
   const parts = text.split(",").map((t) => t.trim());
   const head = parts.shift() ?? "";

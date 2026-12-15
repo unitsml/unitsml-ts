@@ -1,9 +1,10 @@
 // Replays the SHARED unitsml-testsuite corpus (github.com/unitsml/
 // unitsml-testsuite, corpora/renders) — the same oracle unitsml-ruby
 // replays. CORPUS_DIR points at the checkout; the default expects the
-// testsuite cloned as a sibling of this repository. Generation 2
-// (corpora/renders/v2) adds mathml/latex/html/unicode; it is preferred
-// when present, generation 1 stays the fallback.
+// testsuite cloned as a sibling of this repository. The newest present
+// generation is preferred (generation 4 corrects the unitsml(rad) primary
+// dimension; generation 2 adds mathml/latex/html/unicode; generation 1
+// stays the fallback).
 import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,9 +16,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CORPUS_DIR =
   process.env.CORPUS_DIR ??
   join(ROOT, "..", "unitsml-testsuite", "corpora", "renders");
-const corpusFile = existsSync(join(CORPUS_DIR, "v2", "expected-renders.json"))
-  ? join(CORPUS_DIR, "v2", "expected-renders.json")
-  : join(CORPUS_DIR, "expected-renders.json");
+const corpusFile = ["v4", "v3", "v2", "v1"]
+  .map((generation) => (generation === "v1" ? join(CORPUS_DIR, "expected-renders.json") : join(CORPUS_DIR, generation, "expected-renders.json")))
+  .find((path) => existsSync(path));
+if (!corpusFile) {
+  console.error(`no corpus under ${CORPUS_DIR}`);
+  process.exit(2);
+}
 const corpus = JSON.parse(readFileSync(corpusFile, "utf8"));
 
 const NAMED_ENTITIES = {
