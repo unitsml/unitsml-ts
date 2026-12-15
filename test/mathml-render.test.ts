@@ -72,3 +72,22 @@ test("mathmlModel returns the generated mml v4 math instance", async () => {
   assert.equal(model.constructor.modelId, "Mml::V4::Math@mml_v4");
   assert.equal(model.display, "block");
 });
+
+test("the value: option prefixes the value per the spacing law", async () => {
+  const formula = await parse("unitsml(degC, value: 30.2)");
+  assert.equal(formula.toUnicode(), "30.2 °C");
+  assert.equal(formula.toLatex(), "30.2 \\ensuremath{\\mathrm{^{\\circ}C}}");
+  assert.equal(formula.toHtml(), "30.2&#xa0;&#176;C");
+  assert.equal(formula.toAsciimath(), "30.2 degC");
+  const mathml = normalizeXml(await toMathmlString(formula));
+  assert.match(mathml, /<mn>30\.2<\/mn>\s*<mspace width=.thickmathspace.\/>/);
+});
+
+test("plane-angle units attach the value without a space", async () => {
+  const formula = await parse("unitsml(deg, value: 30)");
+  assert.equal(formula.toUnicode(), "30º");
+  assert.equal(formula.toHtml(), "30&#176;");
+  const mathml = normalizeXml(await toMathmlString(formula));
+  assert.doesNotMatch(mathml, /<mspace/);
+  assert.match(mathml, /<mn>30<\/mn>/);
+});

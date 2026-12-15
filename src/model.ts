@@ -12,6 +12,18 @@ export interface FormulaOptions {
   [key: string]: unknown;
 }
 
+// unitsml-ruby Formula::PLANE_ANGLE_UNIT_IDS: the units whose symbol
+// attaches directly to the numerical value without a space.
+const PLANE_ANGLE_UNIT_IDS: ReadonlySet<string> = new Set([
+  "deg",
+  "arcmin",
+  "arcsec",
+  "'",
+  "''",
+  "prime",
+  "double_prime",
+]);
+
 function numeric(
   power: NumericValue | number,
   method: "toLatex" | "toAsciimath" | "toHtml" | "toUnicode",
@@ -575,11 +587,65 @@ export class Formula extends BaseModel {
     const explicitParenthesis = "explicit_parenthesis" in options
       ? (options["explicit_parenthesis"] as boolean)
       : true;
-    const out: FormulaOptions = { ...options, multiplier, explicit_parenthesis: explicitParenthesis };
+    const quantityValue = options["value"] ?? this.explicitValue?.["value"];
+    const out: FormulaOptions = {
+      ...options,
+      multiplier,
+      explicit_parenthesis: explicitParenthesis,
+      ...(quantityValue === undefined ? {} : { value: quantityValue }),
+    };
     for (const key of Object.keys(out)) {
       if (out[key] === undefined) delete out[key];
     }
     return out;
+  }
+
+  private quantityValue(options: FormulaOptions): string | undefined {
+    const value = options["value"] ?? this.explicitValue?.["value"];
+    if (value === undefined || value === null) return undefined;
+    return String(value);
+  }
+
+  private renderedUnits(node: ModelNode | ModelNode[] = this.value, found: Unit[] = []): Unit[] {
+    if (Array.isArray(node)) {
+      for (const term of node) this.renderedUnits(term, found);
+    } else if (node instanceof Unit) {
+      found.push(node);
+    } else if (node instanceof Formula) {
+      this.renderedUnits(node.value, found);
+    } else if (node instanceof Fenced) {
+      this.renderedUnits(node.value, found);
+    } else if (node instanceof Sqrt && node.value !== undefined) {
+      this.renderedUnits(node.value, found);
+    }
+    return found;
+  }
+
+  // The SI Brochure number-unit spacing law (plurimath#644, slice 1): a
+  // space always separates the numerical value from its unit, except the
+  // plane-angle units (degree, arcminute, arcsecond), whose symbols attach
+  // directly. Degree Celsius keeps its space, so the exception is decided
+  // by the unit's symbol id, never by the leading glyph.
+  private planeAngleOnly(): boolean {
+    const units = this.renderedUnits();
+    return units.length > 0 && units.every((unit) => PLANE_ANGLE_UNIT_IDS.has(unit.unitName));
+  }
+
+  private withQuantityPrefix(rendered: string, separator: string, options: FormulaOptions): string {
+    const quantity = this.quantityValue(options);
+    if (quantity === undefined) return rendered;
+    const sep = this.planeAngleOnly() ? "" : separator;
+    return `${quantity}${sep}${rendered}`;
+  }
+
+  private quantityMathmlPrefix(options: FormulaOptions): MathmlNode[] | undefined {
+    const quantity = this.quantityValue(options);
+    if (quantity === undefined) return undefined;
+    const nodes: MathmlNode[] = [{ method: "mn", value: quantity }];
+    if (!this.planeAngleOnly()) {
+      nodes.push({ method: "mspace", attrs: { width: "thickmathspace" } } as MathmlNode);
+    }
+    return nodes;
   }
 
   override toMathml(options: FormulaOptions = {}): MathmlNode | MathmlNode[] {
@@ -588,25 +654,36 @@ export class Formula extends BaseModel {
       const children = this.value.flatMap((instance) =>
         toArray(instance.toMathml(updated)),
       );
+      const prefix = this.quantityMathmlPrefix(updated);
+      if (prefix !== undefined) children.unshift(...prefix);
       return { method: "math", children, ...( {}) } as MathmlNode;
     }
-    return this.value.flatMap((obj) => toArray(obj.toMathml(options)));
+    const instances = this.value.map((obj) => obj.toMathml(options));
+    const prefix = this.quantityMathmlPrefix(options);
+    if (prefix !== undefined && instances.length > 0) {
+      instances[0] = [...prefix, ...toArray(instances[0])];
+    }
+    return instances.flatMap((obj) => toArray(obj));
   }
 
   override toLatex(options: FormulaOptions = {}): string {
-    return this.value.map((obj) => obj.toLatex(this.updateOptions(options))).join("");
+    const rendered = this.value.map((obj) => obj.toLatex(this.updateOptions(options))).join("");
+    return this.withQuantityPrefix(rendered, " ", options);
   }
 
   override toAsciimath(options: FormulaOptions = {}): string {
-    return this.value.map((obj) => obj.toAsciimath(this.updateOptions(options))).join("");
+    const rendered = this.value.map((obj) => obj.toAsciimath(this.updateOptions(options))).join("");
+    return this.withQuantityPrefix(rendered, " ", options);
   }
 
   override toHtml(options: FormulaOptions = {}): string {
-    return this.value.map((obj) => obj.toHtml(this.updateOptions(options))).join("");
+    const rendered = this.value.map((obj) => obj.toHtml(this.updateOptions(options))).join("");
+    return this.withQuantityPrefix(rendered, "&#xa0;", options);
   }
 
   override toUnicode(options: FormulaOptions = {}): string {
-    return this.value.map((obj) => obj.toUnicode(this.updateOptions(options))).join("");
+    const rendered = this.value.map((obj) => obj.toUnicode(this.updateOptions(options))).join("");
+    return this.withQuantityPrefix(rendered, " ", options);
   }
 
   dimensionsExtraction(): Dimension[] {

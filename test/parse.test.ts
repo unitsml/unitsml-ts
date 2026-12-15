@@ -36,6 +36,17 @@ test("extras capture name and quantity", async () => {
   assert.equal(formula.explicitValue?.["name"], "micro meter");
 });
 
+test("extras capture the value option", async () => {
+  const formula = await parse("unitsml(degC, value: 30.2)");
+  assert.equal(formula.explicitValue?.["value"], "30.2");
+});
+
+test("a unit's dimension is resolved through its primary quantity", async () => {
+  const xml = await toXml(await parse("unitsml(rad)"));
+  assert.match(xml, /xml:id="NISTd9"/);
+  assert.doesNotMatch(xml, /xml:id="NISTd98"/);
+});
+
 test("trailing dash marks the prefix-only instance", async () => {
   const formula = await parse("unitsml(d-)");
   assert.equal(formula.normText, "d-");

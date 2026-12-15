@@ -3,7 +3,7 @@
 // written by the plurimath mml stack (src/mathml-serialize.ts): unitsml
 // never assembles MathML text itself.
 export type MathmlNode = {
-  method: "math" | "mi" | "mo" | "mn" | "msup" | "msub" | "mrow";
+  method: "math" | "mi" | "mo" | "mn" | "msup" | "msub" | "mrow" | "mspace";
   value?: string;
   attrs?: Record<string, string>;
   children?: MathmlNode[];
