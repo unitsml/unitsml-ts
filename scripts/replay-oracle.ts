@@ -2,9 +2,10 @@
 // unitsml-testsuite, corpora/renders) — the same oracle unitsml-ruby
 // replays. CORPUS_DIR points at the checkout; the default expects the
 // testsuite cloned as a sibling of this repository. The newest present
-// generation is preferred (generation 4 corrects the unitsml(rad) primary
-// dimension; generation 2 adds mathml/latex/html/unicode; generation 1
-// stays the fallback).
+// generation is preferred (generation 5 drops the obsolete unitsml(degK)
+// case after the unitsdb v2.2.6 symbol correction; generation 4 corrects the
+// unitsml(rad) primary dimension; generation 2 adds mathml/latex/html/unicode;
+// generation 1 stays the fallback).
 import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +17,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CORPUS_DIR =
   process.env.CORPUS_DIR ??
   join(ROOT, "..", "unitsml-testsuite", "corpora", "renders");
-const corpusFile = ["v4", "v3", "v2", "v1"]
+const corpusFile = ["v5", "v4", "v3", "v2", "v1"]
   .map((generation) => (generation === "v1" ? join(CORPUS_DIR, "expected-renders.json") : join(CORPUS_DIR, generation, "expected-renders.json")))
   .find((path) => existsSync(path));
 if (!corpusFile) {

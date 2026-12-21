@@ -21,7 +21,7 @@ if (!OUT) {
   console.error("usage: node scripts/parity-replay.ts <out.json>");
   process.exit(2);
 }
-const corpusFile = ["v4", "v3", "v2", "v1"]
+const corpusFile = ["v5", "v4", "v3", "v2", "v1"]
   .map((generation) => (generation === "v1" ? join(CORPUS_DIR, "expected-renders.json") : join(CORPUS_DIR, generation, "expected-renders.json")))
   .find((path) => existsSync(path));
 if (!corpusFile) {
