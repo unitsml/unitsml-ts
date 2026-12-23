@@ -1,0 +1,68 @@
+name: post-publish audit
+
+# Runs when a GitHub Release is published: installs the PUBLISHED npm
+# package (not the checkout) and checks that the registry serves the
+# release's version and that it parses and renders.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+
+      - name: Install the published package and run the smoke check
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          VERSION=$(printf '%s' "$TAG" | sed -E 's/^[^0-9]*//')
+          if [ -z "$VERSION" ]; then
+            echo "release tag '$TAG' does not carry a version" >&2
+            exit 1
+          fi
+          WORK="$RUNNER_TEMP/audit"
+          mkdir -p "$WORK"
+          cd "$WORK"
+          npm init -y >/dev/null
+          # The registry can lag the publish; retry instead of failing on 404.
+          for attempt in $(seq 1 12); do
+            if npm install --no-audit --no-fund "unitsml@$VERSION"; then break; fi
+            echo "attempt $attempt: unitsml@$VERSION not visible yet; retrying"
+            sleep 10
+          done
+          test -d node_modules/unitsml
+          cat > smoke.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import { readFileSync } from "node:fs";
+
+          const pkg = JSON.parse(
+            readFileSync("node_modules/unitsml/package.json", "utf8"),
+          );
+          assert.equal(
+            pkg.version,
+            process.env.EXPECTED_VERSION,
+            `npm served unitsml ${pkg.version}, release is ${process.env.EXPECTED_VERSION}`,
+          );
+
+          const { parse } = await import("unitsml");
+          const formula = await parse("unitsml(mm*s^-2)");
+          assert.equal(formula.toAsciimath(), "mm*s^-2");
+
+          const { toXml } = await import("unitsml/render");
+          const xml = await toXml(formula);
+          assert.match(xml, /^<Unit /);
+
+          console.log("audited unitsml", pkg.version);
+          JS
+          EXPECTED_VERSION="$VERSION" node smoke.mjs

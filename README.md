@@ -10,12 +10,12 @@ Status: **render layer complete** — the parse pipeline (extras including
 the `value:` option of the SI Brochure spacing law, sqrt→0.5 powers, `/`
 and `//` exponent inversion, prefix-only instances) and all five renders
 (UnitsML XML, MathML, LaTeX, AsciiMath, Unicode, HTML) match unitsml-ruby
-on the frozen render oracle generation 4 (91/91 cases; `npm run replay`).
+on the frozen render oracle generation 6 (91/91 render cases; `npm run replay`).
 The oracle lives in
 https://github.com/unitsml/unitsml-testsuite[unitsml/unitsml-testsuite]
-— the same frozen corpus unitsml-ruby replays; the two `kcal_IT` cases are
-excluded pending an upstream mml fix. Plurimath integration stays a
-follow-up on the amath-ts wave.
+— the same frozen corpus unitsml-ruby replays; the 93-row generation has two
+`kcal_IT` `ruby_error` rows that replay skips pending an upstream mml fix.
+Plurimath integration stays a follow-up on the amath-ts wave.
 
 ## MathML through the plurimath mml stack
 
@@ -182,8 +182,17 @@ npm run build && npm test
 npm run smoke:workerd   # the packed package on workerd (wrangler dev)
 ```
 
-`asciiunits` is pinned to a git commit because no published release has a
-browser entry yet; `npm install` builds it through its `prepare` script.
+`package.json` pins `asciiunits` and `unitsdb` to git commits for
+development; `npm install` builds them through their `prepare` scripts.
+`scripts/finalize-deps.mjs`, run by the release workflow with the released
+version inputs, rewrites those two to `^` ranges before `npm publish`, so the
+published tarball carries registry ranges for `asciiunits`, `unitsdb`, and
+`unitsdb-locale`. `@plurimath/mml` stays a git-URL dependency
+(`github:plurimath/mml-ts#…`) in the published tarball: the registry's
+`@plurimath/mml@0.1.0` predates the pinned mml-ts commit, so replacing it with
+a registry range requires a maintainer version choice (see
+`npm view unitsml dependencies`).
+
 `npm run smoke:browser -- --declared` packs unitsml, installs it into a
 scratch project with only its declared dependencies, and runs the browser
 proof in headless Chrome (set `BROWSER` to the executable). CI runs the same

@@ -1,13 +1,14 @@
 name: release
 
 # npm publish (registry auth via the configured trusted publisher).
-# mirroring unitsml/unitsdb-js. Requires @unitsml/unitsml to be
-# configured for trusted publishing on npmjs.com (github:
+# mirroring unitsml/unitsdb-js. Requires the unscoped `unitsml` package
+# to be configured for trusted publishing on npmjs.com (github:
 # unitsml/unitsml-ts, workflow: release.yml).
 #
-# Dev/CI installs resolve @unitsml/asciiunits and @unitsml/unitsdb
-# from their git repos; this workflow finalizes the published
-# ranges from the release inputs before publishing.
+# Dev/CI installs resolve asciiunits and unitsdb from their git repos;
+# this workflow finalizes the published ranges from the release inputs
+# before publishing. @plurimath/mml remains a git-URL dependency in the
+# published tarball until a registry version is chosen.
 
 permissions:
   contents: read
@@ -21,11 +22,11 @@ on:
         required: true
         default: 'skip'
       asciiunits_version:
-        description: "Released @unitsml/asciiunits version to depend on"
+        description: "Released asciiunits version to depend on"
         required: true
         default: "0.1.0"
       unitsdb_version:
-        description: "Released @unitsml/unitsdb version to depend on (maintainer's version choice)"
+        description: "Released unitsdb version to depend on (maintainer's version choice)"
         required: true
         default: ""
 
@@ -33,7 +34,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Resolve version
         id: ver
@@ -45,7 +46,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
@@ -56,7 +57,7 @@ jobs:
           npm run build
 
       - name: Check out the conformance corpus
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: unitsml/unitsml-testsuite
           ref: 1da5f4c646d783f8cc378a704125c95ec08861a5  # keep equal to ci.yml
