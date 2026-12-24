@@ -3,8 +3,7 @@
 UnitsML in TypeScript — the native port of
 [unitsml-ruby](https://github.com/unitsml/unitsml-ruby), built on the
 [asciiunits-ts](https://github.com/unitsml/asciiunits-ts) PARG runtime.
-**No Opal** — this replaces the Opal-compiled `unitsml` npm
-package.
+This is the native replacement for the retired `unitsml` npm package.
 
 Status: **render layer complete** — the parse pipeline (extras including
 the `value:` option of the SI Brochure spacing law, sqrt→0.5 powers, `/`

@@ -12,5 +12,5 @@
        87/87); MathML document API, LaTeX, HTML, Unicode remain
 5. [x] Conformance: frozen render oracle (fixtures/render-oracle.json,
        from unitsml-ruby 0.6.11 conv specs) replayed in CI
-6. [x] No Opal anywhere: native TS over the asciiunits artifact
+6. [x] Native TS over the asciiunits artifact
 7. [ ] npm publish @unitsml/unitsml-ts (trusted publishing via OIDC)
