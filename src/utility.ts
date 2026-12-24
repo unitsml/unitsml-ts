@@ -1,6 +1,6 @@
 // XML assembly — a port of unitsml-ruby's Unitsml::Utility XML methods,
 // emitting the UnitsML schema shapes directly (the Ruby side goes
-// through lutaml-model; the byte shapes match its serializer output).
+// through lutaml; the byte shapes match its serializer output).
 import {
   Dimension,
   Extender,
