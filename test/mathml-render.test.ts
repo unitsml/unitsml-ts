@@ -91,3 +91,25 @@ test("plane-angle units attach the value without a space", async () => {
   assert.doesNotMatch(mathml, /<mspace/);
   assert.match(mathml, /<mn>30<\/mn>/);
 });
+
+test("the LaTeX extender is the math operator, not a slash (unitsml-ruby#177)", async () => {
+  const product = await parse("unitsml(m*s)");
+  assert.equal(
+    product.toLatex(),
+    "\\ensuremath{\\mathrm{m}}\\cdot \\ensuremath{\\mathrm{s}}",
+  );
+  const powers = await parse("unitsml(kg*m/s^2)");
+  assert.equal(
+    powers.toLatex(),
+    "k\\ensuremath{\\mathrm{g}}\\cdot \\ensuremath{\\mathrm{m}}\\cdot \\ensuremath{\\mathrm{s}}^-2",
+  );
+  const inverted = await parse("unitsml(J/kg*K)");
+  assert.equal(
+    inverted.toLatex(),
+    "\\ensuremath{\\mathrm{J}}\\cdot k\\ensuremath{\\mathrm{g}}^-1\\cdot \\ensuremath{\\mathrm{K}}^-1",
+  );
+  assert.equal(
+    product.toLatex({ multiplier: "x" }),
+    "\\ensuremath{\\mathrm{m}}x\\ensuremath{\\mathrm{s}}",
+  );
+});

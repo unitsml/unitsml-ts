@@ -243,7 +243,7 @@ export class Extender extends BaseModel {
   }
 
   override toLatex(options: FormulaOptions): string {
-    return this.multiplierLatex((options["multiplier"] as string) || "/");
+    return this.multiplierLatex((options["multiplier"] as string) || "\\cdot ");
   }
 
   override toAsciimath(options: FormulaOptions): string {
