@@ -133,6 +133,24 @@ Untyped quantities keep the dimension-only check. `QuantityKind.primaryFor`
 picks a unit's primary quantity from the UnitsDB `primary` flag, never from
 the order of its references.
 
+`convertTo` also converts across dimensions when `equivalence` names the
+physical relation — the same three relations as unitsml-ruby, on the exact
+2019 SI defining constants (c, h, k_B) in `Rational` arithmetic: `:spectral`
+(wavelength, frequency, photon energy, wavenumber), `:mass_energy` (E = mc²)
+and `:temperature_energy` (E = k_B·T, the affine offset included). A matching
+dimension ignores the equivalence; a difference quantity, an unrelated pair,
+an unclassifiable dimension and an unknown name raise `ConversionError`.
+
+```ts
+const photon = await Quantity.parse(500, "nm");
+(await photon.convertTo("THz", { equivalence: "spectral" })).value.toString();
+// "149896229/250000"
+(await photon.convertTo("cm^-1", { equivalence: "spectral" })).value.toString();
+// "20000"
+(await (await Quantity.parse(1, "kg")).convertTo("J", { equivalence: "mass_energy" })).value.toString();
+// "89875517873681764"
+```
+
 A caller register supplies factors and affine offsets for units that
 UnitsDB cannot convert. `withRegister` validates the entries first (exact
 decimal or rational strings, a positive factor, dimensions matching the
@@ -155,6 +173,36 @@ withRegister([{ unit: "NISTu230", factor: "50", dimensions: { Mass: "1" } }],
 [unitsml-testsuite](https://github.com/unitsml/unitsml-testsuite)
 `corpora/conversions` vectors (`CONVERSION_CORPUS_DIR`), the same cases
 unitsml-ruby replays; every case kind runs and a missing corpus fails.
+
+## MCP server
+
+The package ships `unitsml-mcp`, a Model Context Protocol server (JSON-RPC
+2.0 over stdio, no extra dependencies) that exposes the runtime as four
+tools:
+
+| Tool | Arguments | Result |
+|---|---|---|
+| `parse_unit` | `expression` | `norm_text`, `dimension_id`, `dimension_vector`, `quantity_kind` |
+| `render_unit` | `expression`, `format` (`xml`, `mathml`, `latex`, `asciimath`, `html`, `unicode`) | the render |
+| `convert_quantity` | `value`, `from`, `to`, optional `equivalence` | exact `value` (rational string), `decimal`, `unit` |
+| `lookup_unit` | `query`, optional `limit` | matching UnitsDB units: identifiers, names, symbols, primary quantity kind, scale, unit system, root flag |
+
+A unit error (an unparseable expression, a failed conversion, no matching
+record) comes back as a tool result with `isError: true` and the typed error
+message; an unknown tool or method is a JSON-RPC error.
+
+```json
+{
+  "mcpServers": {
+    "unitsml": {
+      "command": "npx",
+      "args": ["-y", "--package", "unitsml", "unitsml-mcp"]
+    }
+  }
+}
+```
+
+`npm run smoke:mcp` spawns the server and runs a `tools/call` round trip.
 
 ## Target shape
 

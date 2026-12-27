@@ -49,6 +49,16 @@ export type { UnitRegisterEntryInput } from "./register.js";
 export { currentRegister } from "./register-scope.js";
 export type { QuantityOperand, QuantityScale, RationalInput, ScalarInput, QuantityKindSource } from "./quantity.js";
 export { stringToHtmlEntity, htmlEntityToUnicode } from "./mathml.js";
+export {
+  EQUIVALENCE_NAMES,
+  SPEED_OF_LIGHT,
+  PLANCK_CONSTANT,
+  BOLTZMANN_CONSTANT,
+  resolveEquivalence,
+  classifyDimension,
+  equivalenceRelation,
+} from "./equivalency.js";
+export type { EquivalenceName, EquivalenceClass } from "./equivalency.js";
 export { configureAsciiUnits } from "./ascii.js";
 export type { AsciiUnitsSource } from "./ascii.js";
 export { ArtifactChecksumError, ArtifactLoadError } from "asciiunits";
