@@ -5,6 +5,9 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "bin": {
+    "unitsml-mcp": "bin/unitsml-mcp.mjs"
+  },
   "scripts": {
     "build": "node scripts/embed-xml-engines.mjs && tsc -p tsconfig.json",
     "test": "node --test",
@@ -13,7 +16,8 @@
     "parity": "node scripts/parity-replay.ts",
     "prepare": "npm run build",
     "smoke:browser": "node scripts/smoke-browser.mjs",
-    "smoke:workerd": "node scripts/smoke-workerd.mjs"
+    "smoke:workerd": "node scripts/smoke-workerd.mjs",
+    "smoke:mcp": "node scripts/smoke-mcp.mjs"
   },
   "dependencies": {
     "@plurimath/mml": "github:plurimath/mml-ts#ba6d9a8589836c99af05f518d6c159998e643832",
@@ -36,7 +40,8 @@
   },
   "files": [
     "dist",
-    "vendor"
+    "vendor",
+    "bin"
   ],
   "exports": {
     ".": {
