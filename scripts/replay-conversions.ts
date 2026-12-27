@@ -1,12 +1,15 @@
 // Replays the SHARED unitsml-testsuite conversion corpus (github.com/
 // unitsml/unitsml-testsuite, corpora/conversions) — the same oracle
 // unitsml-ruby replays in spec/unitsml/conversion_corpus_spec.rb, case kind
-// for case kind. CONVERSION_CORPUS_DIR points at the checkout; the default
-// expects the testsuite cloned as a sibling of this repository.
+// for case kind. CONVERSION_CORPUS_DIR points at the corpus directory; the
+// default expects the testsuite cloned as a sibling of this repository.
+//
+// Generations are append-only: v2/, v3/... beside the generation-1 file at
+// the root. The newest generation present is replayed.
 //
 // Every case must run: an unknown kind or a missing corpus is a failure,
 // never a skip. Values compare as exact rationals.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -26,7 +29,15 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CORPUS_DIR =
   process.env.CONVERSION_CORPUS_DIR ??
   join(ROOT, "..", "unitsml-testsuite", "corpora", "conversions");
-const CORPUS_FILE = join(CORPUS_DIR, "expected-conversions.json");
+const GENERATIONS = existsSync(CORPUS_DIR)
+  ? readdirSync(CORPUS_DIR)
+      .filter((name) => /^v\d+$/u.test(name))
+      .sort((a, b) => Number(b.slice(1)) - Number(a.slice(1)))
+  : [];
+const CORPUS_FILE =
+  GENERATIONS.length > 0
+    ? join(CORPUS_DIR, GENERATIONS[0], "expected-conversions.json")
+    : join(CORPUS_DIR, "expected-conversions.json");
 if (!existsSync(CORPUS_FILE)) {
   console.error(`no conversion corpus at ${CORPUS_FILE} (set CONVERSION_CORPUS_DIR)`);
   process.exit(2);
@@ -58,6 +69,7 @@ async function checkConvert(entry, failures) {
   }
   const converted = await quantity.convertTo(entry.target, {
     definitions: definitionsHash(entry),
+    equivalence: entry.equivalence,
   });
   const expected = Rational.parse(entry.expected);
   if (!converted.value.equals(expected)) {
@@ -112,8 +124,15 @@ async function runErrorOperation(entry) {
   } else if (entry.xml) {
     definitionFrom(entry).resolveInitialUnit();
   } else {
-    const quantity = await Quantity.parse(entry.value, entry.unit_expression);
-    await quantity.convertTo(entry.target, { definitions: definitionsHash(entry) });
+    let quantity = await Quantity.parse(entry.value, entry.unit_expression);
+    if (entry.other_value !== undefined) {
+      const other = await Quantity.parse(entry.other_value, entry.other_unit_expression);
+      quantity = quantity.minus(other);
+    }
+    await quantity.convertTo(entry.target, {
+      definitions: definitionsHash(entry),
+      equivalence: entry.equivalence,
+    });
   }
 }
 
