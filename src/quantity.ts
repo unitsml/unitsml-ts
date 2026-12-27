@@ -11,6 +11,7 @@ import {
   type Definitions,
 } from "./conversion.js";
 import { copyFormula, quantityProduct } from "./compose.js";
+import { classifyDimension, equivalenceRelation, resolveEquivalence } from "./equivalency.js";
 import { Dimension, Extender, Fenced, Formula, Number_, Sqrt, Unit, type ModelNode } from "./model.js";
 import { Parser } from "./parser.js";
 import { QuantityKind, QuantityKindMismatchError, UnknownQuantityKindError, type QuantityKindInput } from "./quantity-kind.js";
@@ -227,29 +228,80 @@ export class Quantity {
 
   /** R-A3: convert to another dimension-compatible unit through unitsdb
    * canonical data, or caller-supplied conversion definitions (unit ids or
-   * symbols → ConversionDefinition / conversion model). Exact throughout. */
+   * symbols → ConversionDefinition / conversion model). Exact throughout.
+   * An equivalence name (unitsml-ruby#182) converts across dimensions
+   * through the named physical relation (:spectral, :mass_energy,
+   * :temperature_energy — see equivalency.ts); it is ignored when the
+   * dimensions already match. */
   async convertTo(
     target: string | Formula,
-    options: { definitions?: Definitions } = {},
+    options: { definitions?: Definitions; equivalence?: string } = {},
   ): Promise<Quantity> {
     const targetFormula = typeof target === "string" ? await new Parser(target).parse() : target;
     return this.convertToFormula(targetFormula, options);
   }
 
   /** convertTo for an already-parsed target (synchronous). */
-  convertToFormula(targetFormula: Formula, options: { definitions?: Definitions } = {}): Quantity {
+  convertToFormula(
+    targetFormula: Formula,
+    options: { definitions?: Definitions; equivalence?: string } = {},
+  ): Quantity {
+    if (options.equivalence !== undefined) {
+      return this.equivalentValue(targetFormula, options.equivalence, options.definitions);
+    }
+    return this.plainConversion(targetFormula, options.definitions);
+  }
+
+  private plainConversion(targetFormula: Formula, definitions?: Definitions): Quantity {
     this.gateDimension(new Quantity(0, targetFormula));
     if (this.formula === undefined) {
       throw new ConversionError("cannot convert a pure number to a unit");
     }
-    const src = toCanonical(this.formula, options.definitions);
-    const dst = toCanonical(targetFormula, options.definitions);
+    const src = toCanonical(this.formula, definitions);
+    const dst = toCanonical(targetFormula, definitions);
     const converted =
       this.scale === "difference"
         ? this.value.mul(src.factor).div(dst.factor)
         : this.value.mul(src.factor).add(src.offset).sub(dst.offset).div(dst.factor);
     // a converted difference is still a difference
     return new Quantity(converted, targetFormula, this.scale === "difference" ? "difference" : undefined, this.kind);
+  }
+
+  /** Cross-dimension conversion through a named relation (Equivalency): the
+   * source becomes its canonical SI value (offset included), the relation
+   * maps that into the target's canonical SI unit, and the target's factor
+   * and offset give the result in the requested unit. */
+  private equivalentValue(
+    targetFormula: Formula,
+    equivalence: string,
+    definitions?: Definitions,
+  ): Quantity {
+    const name = resolveEquivalence(equivalence);
+    const target = new Quantity(0, targetFormula);
+    const mine = this.exactDimensionVector();
+    const theirs = target.exactDimensionVector();
+    if (mine !== undefined && theirs !== undefined && sameVector(mine, theirs)) {
+      return this.plainConversion(targetFormula, definitions);
+    }
+    if (this.scale === "difference") {
+      throw new ConversionError(`the ${name} equivalence applies to absolute quantities, not differences`);
+    }
+    const sourceClass = classifyDimension(mine);
+    const targetClass = classifyDimension(theirs);
+    if (sourceClass === undefined || targetClass === undefined) {
+      throw new ConversionError(
+        `equivalence cannot classify the dimensions ${JSON.stringify(this.dimensionId())} and ` +
+          `${JSON.stringify(target.dimensionId())}`,
+      );
+    }
+    const relation = equivalenceRelation(name, sourceClass, targetClass);
+    if (this.formula === undefined) {
+      throw new ConversionError("cannot convert a pure number to a unit");
+    }
+    const src = toCanonical(this.formula, definitions);
+    const dst = toCanonical(targetFormula, definitions);
+    const siTarget = relation(this.value.mul(src.factor).add(src.offset));
+    return new Quantity(siTarget.sub(dst.offset).div(dst.factor), targetFormula);
   }
 
   /** Equal magnitude and dimension vector, and compatible kinds (Ruby
