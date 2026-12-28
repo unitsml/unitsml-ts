@@ -327,7 +327,7 @@ test("exact roots/fractions: dimension vectors (Ruby :527 diverges)", async () =
     J: { Length: "2", Mass: "1", Time: "-2" }, "dim_L*dim_M": {}, "sqrt(m)": { Length: "1/2" },
     "s/sqrt(m)": { Time: "1", Length: "-1/2" }, "Hz^(1/2)": { Time: "-1/2" },
     "m^(1/3)": { Length: "1/3" }, "sqrt(m*s)": null, "sqrt((m*s))": null,
-    "sqrt(sqrt(m))": null, "sqrt(dim_L)": null, "1/sqrt(m)": null,
+    "sqrt(sqrt(m))": null, "sqrt(dim_L)": null, "1/sqrt(m)": { Length: "-1/2" },
   };
   for (const [source, vec] of Object.entries(rows)) assert.deepEqual(exact(await q(source)), vec, source);
   assert.equal((await q("sqrt(m)")).dimensionVector(), undefined);

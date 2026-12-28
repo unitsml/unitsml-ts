@@ -23,7 +23,7 @@ const corpus = JSON.parse(text);
 const ACCOUNTED: Record<string, { reason: string; actual: unknown }> = {
   "dim-1": {
     reason: "Ruby raises an untyped NoMethodError (source bug, not blessed); TS evaluates the dimensionless expression 1",
-    actual: { value: { rational: "1/1", decimal: "1" }, unit: "1", dimension_id: null, dimension_vector: null, scale: "ratio" },
+    actual: { value: { rational: "1/1", decimal: "1" }, unit: "1", dimension_id: null, dimension_vector: {}, scale: "ratio" },
   },
   "difference-degc": {
     reason: "Ruby 92b0f348 drops difference typing on conversion; unitsml-ruby 761fbdba keeps it (value 5 K agrees)",

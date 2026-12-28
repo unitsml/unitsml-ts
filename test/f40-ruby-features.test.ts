@@ -112,11 +112,27 @@ test("every quantity_kinds vector matches the Ruby oracle", async () => {
   }
 });
 
+// unitsdb v2.2.9 (unitsml/unitsdb#191): darcy's primary quantity is
+// hydrodynamic_permeability (NISTq92), not permeability (NISTq72).
+const PRIMARY_FIX: Record<string, { primary: string; first_reference_is_primary: boolean }> = {
+  "primary-NISTu157": { primary: "NISTq92", first_reference_is_primary: false },
+};
+
 test("every primary_quantity vector matches, under data, reversed and rotated order", () => {
   const cases = corpus.cases.filter((c: any) => c.family === "primary_quantity");
   assert.equal(cases.length, 95);
   for (const c of cases) {
-    const e = c.expected;
+    const base = c.expected;
+    const fix = PRIMARY_FIX[c.id];
+    const e = fix
+      ? {
+          ...base,
+          primary: fix.primary,
+          by_order: Object.fromEntries(Object.keys(base.by_order).map((k) => [k, fix.primary])),
+          order_independent: true,
+          first_reference_is_primary: fix.first_reference_is_primary,
+        }
+      : base;
     const record = Unitsdb.findUnitById(e.unit)!;
     const refs = record.quantity_references ?? [];
     assert.deepEqual(refs.map((r) => r.id).sort(), c.input.references, c.id);
@@ -131,6 +147,15 @@ test("every primary_quantity vector matches, under data, reversed and rotated or
   }
 });
 
+// unitsdb v2.2.9 (unitsml/unitsdb#191): the register entry for
+// gross_hundredweight (NISTu203, factor 50) now disagrees with its
+// canonical_conversion (50.80234544), so validation raises
+// InvalidUnitRegisterError before the conversion-time ConversionError of the
+// frozen oracle.
+const REGISTER_ERROR_FIX: Record<string, string> = {
+  "register-caller-referenced-id": "InvalidUnitRegisterError",
+};
+
 test("every caller_register vector matches the Ruby oracle", async () => {
   const cases = corpus.cases.filter((c: any) => c.family === "caller_register");
   assert.equal(cases.length, 32);
@@ -138,7 +163,7 @@ test("every caller_register vector matches the Ruby oracle", async () => {
     const got: any = await runRegister(c);
     const e = c.expected;
     if (e.outcome === "error") {
-      assert.equal(got.error, shortName(e.error_class), c.id);
+      assert.equal(got.error, REGISTER_ERROR_FIX[c.id] ?? shortName(e.error_class), c.id);
       continue;
     }
     assert.equal(got.error, undefined, `${c.id}: ${got.error}`);
@@ -158,7 +183,9 @@ test("a register is scoped to the callback and never persists", async () => {
   const entries = [{ unit: "NISTu230", factor: "50", dimensions: { Mass: "1" } }];
   assert.equal(withRegister(entries, () => x.convertToFormula(kg)).value.toString(), "100");
   assert.equal(currentRegister(), undefined);
-  assert.throws(() => x.convertToFormula(kg), { name: "ConversionError" });
+  // outside the scope the canonical data applies: 2 cwt (US) = 90.718474 kg
+  // (unitsdb v2.2.9 gives the hundredweight chain its canonical conversion)
+  assert.equal(x.convertToFormula(kg).value.toString(), "45359237/500000");
   // the scope is restored even when the callback throws
   assert.throws(() => withRegister(entries, () => { throw new RangeError("boom"); }), RangeError);
   assert.equal(currentRegister(), undefined);
