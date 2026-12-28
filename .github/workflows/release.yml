@@ -60,7 +60,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: unitsml/unitsml-testsuite
-          ref: c3c76d7fffe053a92ab35617e946b9f33a3f5022  # keep equal to ci.yml
+          ref: c96844ca5c48db911bd7a956fd06ac36d1e55864  # keep equal to ci.yml
           path: unitsml-testsuite
 
       - name: Test and replay the conformance corpus
