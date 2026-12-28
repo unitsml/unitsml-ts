@@ -125,6 +125,15 @@ quotients compose structurally like the Ruby `Quantity#*`/`#/`. The data
 comes from the `unitsdb` package (schema 2.2.0: canonical conversions,
 scales and reference URIs).
 
+A unit carrying `logarithmic_conversion` (unitsdb schema 2.3.0 — decibel,
+dBm, neper, …) defines a level, `L = coefficient * log_base(x / x0)`, of a
+linear value `x` (`x0 = reference_value * reference_unit`, a dimensionless
+ratio when `reference_unit` is absent). `convertTo` crosses between the
+level and its reference dimension: 30 dBm → W is 1, 1 W → dBm is 30, 10 dB →
+m/m is 10. The relation stays exact `Rational` arithmetic: a power or
+logarithm that is not rational (3 dBm in W is 10^(3/10) W) raises
+`InexactPowerError`, as a fractional unit power does.
+
 Quantities can carry a data-declared kind, a UnitsDB quantity. Sums and
 differences of two typed quantities need the same quantity or a shared
 `equivalence_class`, so work plus heat is allowed but torque plus energy

@@ -14,6 +14,7 @@ import { copyFormula, quantityProduct } from "./compose.js";
 import { classifyDimension, equivalenceRelation, resolveEquivalence } from "./equivalency.js";
 import { Dimension, Extender, Fenced, Formula, Number_, Sqrt, Unit, type ModelNode } from "./model.js";
 import { Parser } from "./parser.js";
+import { levelFromSi, levelUnit, siFromLevel, type LevelUnit } from "./logarithmic.js";
 import { QuantityKind, QuantityKindMismatchError, UnknownQuantityKindError, type QuantityKindInput } from "./quantity-kind.js";
 import { currentRegister } from "./register-scope.js";
 import { Rational } from "./rational.js";
@@ -249,6 +250,8 @@ export class Quantity {
     if (options.equivalence !== undefined) {
       return this.equivalentValue(targetFormula, options.equivalence, options.definitions);
     }
+    const logarithmic = this.logarithmicConversion(targetFormula, options.definitions);
+    if (logarithmic !== undefined) return logarithmic;
     return this.plainConversion(targetFormula, options.definitions);
   }
 
@@ -265,6 +268,43 @@ export class Quantity {
         : this.value.mul(src.factor).add(src.offset).sub(dst.offset).div(dst.factor);
     // a converted difference is still a difference
     return new Quantity(converted, targetFormula, this.scale === "difference" ? "difference" : undefined, this.kind);
+  }
+
+  /** Conversion when either side is a logarithmic level unit (unitsdb
+   * logarithmic_conversion): the level and the linear side meet in the
+   * canonical SI value. undefined when neither side is a level unit. */
+  private logarithmicConversion(targetFormula: Formula, definitions?: Definitions): Quantity | undefined {
+    const source = levelUnit(this.formula);
+    const target = levelUnit(targetFormula);
+    if (source === undefined && target === undefined) return undefined;
+    this.gateDimension(new Quantity(0, targetFormula));
+    if (this.formula === undefined) {
+      throw new ConversionError("cannot convert a pure number to a unit");
+    }
+    const si = this.logarithmicSi(source, this.formula, definitions);
+    const converted = this.logarithmicResult(target, si, targetFormula, definitions);
+    return new Quantity(converted, targetFormula);
+  }
+
+  /** The canonical SI value of the source: the level's linear value, or
+   * the plain canonical value. */
+  private logarithmicSi(source: LevelUnit | undefined, formula: Formula, definitions?: Definitions): Rational {
+    if (source !== undefined) return siFromLevel(source, this.value);
+    const src = toCanonical(formula, definitions);
+    return this.value.mul(src.factor).add(src.offset);
+  }
+
+  /** The linear target's value from the canonical SI value, or the level
+   * of a logarithmic target. */
+  private logarithmicResult(
+    target: LevelUnit | undefined,
+    siValue: Rational,
+    targetFormula: Formula,
+    definitions?: Definitions,
+  ): Rational {
+    if (target !== undefined) return levelFromSi(target, siValue);
+    const dst = toCanonical(targetFormula, definitions);
+    return siValue.sub(dst.offset).div(dst.factor);
   }
 
   /** Cross-dimension conversion through a named relation (Equivalency): the
