@@ -60,7 +60,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: unitsml/unitsml-testsuite
-          ref: 3c7639c7cdd091a5f4e5f81b23ecbd81d6f539fd  # keep equal to ci.yml
+          ref: a689df68fd32f4a739da893af89ba4d652a77994  # keep equal to ci.yml
           path: unitsml-testsuite
 
       - name: Test and replay the conformance corpus
@@ -68,9 +68,11 @@ jobs:
           npm test
           npm run replay
           npm run replay:conversions
+          npm run replay:ucum
         env:
           CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/renders
           CONVERSION_CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/conversions
+          UCUM_CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/ucum
 
       - name: Finalize published dependency ranges
         run: node scripts/finalize-deps.mjs
@@ -94,10 +96,12 @@ jobs:
           # Qualify what is published: replay against the released ranges.
           npm run replay
           npm run replay:conversions
+          npm run replay:ucum
           npm run smoke:workerd
         env:
           CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/renders
           CONVERSION_CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/conversions
+          UCUM_CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/ucum
 
       - name: Publish to npm with provenance
         run: npm publish --access public

@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: unitsml/unitsml-testsuite
-          ref: 3c7639c7cdd091a5f4e5f81b23ecbd81d6f539fd
+          ref: a689df68fd32f4a739da893af89ba4d652a77994
           path: unitsml-testsuite
       - name: Vendored F40 fixtures match the pinned testsuite
         run: |
@@ -32,6 +32,9 @@ jobs:
       - run: npm run replay:conversions
         env:
           CONVERSION_CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/conversions
+      - run: npm run replay:ucum
+        env:
+          UCUM_CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/ucum
       # The packed package on workerd: through wrangler's own bundle (the
       # bare specifier resolves to unitsml/edge) and through a Vite-like
       # Node-condition bundle (the Node entry).

@@ -59,6 +59,7 @@ export {
   equivalenceRelation,
 } from "./equivalency.js";
 export type { EquivalenceName, EquivalenceClass } from "./equivalency.js";
+export { toUcum, fromUcum, UcumError } from "./ucum.js";
 export { configureAsciiUnits } from "./ascii.js";
 export type { AsciiUnitsSource } from "./ascii.js";
 export { ArtifactChecksumError, ArtifactLoadError } from "asciiunits";
