@@ -18,7 +18,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CORPUS_DIR =
   process.env.CORPUS_DIR ??
   join(ROOT, "..", "unitsml-testsuite", "corpora", "renders");
-const corpusFile = ["v7", "v6", "v5", "v4", "v3", "v2", "v1"]
+const corpusFile = ["v9", "v8", "v7", "v6", "v5", "v4", "v3", "v2", "v1"]
   .map((generation) => (generation === "v1" ? join(CORPUS_DIR, "expected-renders.json") : join(CORPUS_DIR, generation, "expected-renders.json")))
   .find((path) => existsSync(path));
 if (!corpusFile) {

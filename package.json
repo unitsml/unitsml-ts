@@ -23,7 +23,7 @@
   "dependencies": {
     "@plurimath/mml": "github:plurimath/mml-ts#ba6d9a8589836c99af05f518d6c159998e643832",
     "asciiunits": "git+https://github.com/unitsml/asciiunits-ts.git#580e0ed693758c220ba7bc9743b956b6ecc8d030",
-    "unitsdb": "git+https://github.com/unitsml/unitsdb-ts.git#260a33c6a4bf4d5eff40f52c27711ea5989dd203",
+    "unitsdb": "git+https://github.com/unitsml/unitsdb-ts.git#dfe4062f54de18011eb1ccbd5689970554a9c234",
     "unitsdb-locale": "^0.1.2"
   },
   "devDependencies": {

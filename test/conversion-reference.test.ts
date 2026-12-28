@@ -52,7 +52,7 @@ test("rejects affine units raised to powers", async () => {
 });
 
 test("rejects units without a canonical path", async () => {
-  await assert.rejects((await Quantity.parse("1", "kn")).convertTo("m/s"), ConversionError);
+  await assert.rejects((await Quantity.parse("1", "pH")).convertTo("m/s"), ConversionError);
 });
 
 test("difference typing: 20 degC - 15 degC = 5 K", async () => {

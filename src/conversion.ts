@@ -283,6 +283,14 @@ interface CanonicalConversionData {
   offset?: string;
   root_units?: Array<{ power?: number | null; unit_reference: { id: string } }>;
 }
+/** Schema 2.3.0 logarithmic conversion (unitsml/unitsdb#189). */
+export interface LogarithmicConversionData {
+  base: string;
+  kind: string;
+  coefficient: string;
+  reference_unit?: { id: string } | null;
+  reference_value?: string | null;
+}
 interface ChainEntry {
   power?: number | string | null;
   unit_reference: { id: string };
@@ -292,15 +300,16 @@ interface ChainEntry {
  * taken from UnitRecord so that unitsdb releases with and without the
  * schema 2.2.0 projection both type-check; absent data is a typed
  * ConversionError at use, never a silent default. */
-interface ConversionRecord {
+export interface ConversionRecord {
   identifiers?: Array<{ type: string; id: string }>;
   symbols?: Array<{ id?: string }>;
   unit_system_reference?: Array<{ id: string }>;
   si_derived_bases?: ChainEntry[] | null;
   canonical_conversion?: CanonicalConversionData;
+  logarithmic_conversion?: LogarithmicConversionData | null;
   root_units?: ChainEntry[] | null;
 }
-function conversionRecord(record: UnitRecord | undefined): ConversionRecord | undefined {
+export function conversionRecord(record: UnitRecord | undefined): ConversionRecord | undefined {
   return record as unknown as ConversionRecord | undefined;
 }
 
@@ -375,7 +384,7 @@ function nodePower(numerator: NumericValue | number | undefined): Rational {
   return Rational.parse(String(numerator.rawValue));
 }
 
-function prefixFactor(prefix: Prefix | PrefixRecord | undefined): Rational {
+export function prefixFactor(prefix: Prefix | PrefixRecord | undefined): Rational {
   if (prefix === undefined) return ONE;
   const base = prefix.base;
   const power = prefix.power;
@@ -495,7 +504,7 @@ function agree(
 }
 
 /** [factor, offset] for one unit record at the given power. */
-function recordFactor(record: ConversionRecord, power: Rational): [Rational, Rational] {
+export function recordFactor(record: ConversionRecord, power: Rational): [Rational, Rational] {
   const cc = record.canonical_conversion;
   if (cc) return conversionFactor(cc, power);
 
@@ -611,6 +620,14 @@ function unitDimensions(
   const symbol = record.symbols?.[0]?.id;
   const u2d = symbol === undefined ? undefined : U2D[symbol];
   if (u2d) return [{ dimension: u2d.dimension, symbol: u2d.symbol, exponent: power }];
+
+  const log = record.logarithmic_conversion;
+  if (log) {
+    if (!log.reference_unit) return [];
+    const target = conversionRecord(Unitsdb.findUnitById(log.reference_unit.id));
+    if (target === undefined) return undefined;
+    return unitDimensions(target, power, seen);
+  }
 
   const chains: Array<{ power?: number | string | null; unit_reference: { id: string } }> | null | undefined =
     record.canonical_conversion
