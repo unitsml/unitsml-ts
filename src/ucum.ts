@@ -22,7 +22,6 @@ export class UcumError extends Error {
   }
 }
 
-const CODE_REFERENCE = /^ucum:[a-z-]+(?::[a-z0-9-]+)*:code:(.+)$/u;
 const EXPONENT = /^[+-]?\d+$/u;
 
 interface CodedRecord {
@@ -100,7 +99,19 @@ function ucumCode(record: CodedRecord | undefined): string | undefined {
   const identifier = (record.identifiers ?? []).find((item) => item.type === "ucum")?.id;
   if (identifier !== undefined && identifier !== "") return identifier;
   const reference = (record.references ?? []).find((item) => item.authority === "ucum")?.uri;
-  return reference?.match(CODE_REFERENCE)?.[1];
+  return referenceCode(reference);
+}
+
+// The code of the informative reference "ucum:<path>:code:<code>": everything
+// after the `code` path segment. Split rather than matched, so that no
+// nested-quantifier regex runs on the reference text.
+function referenceCode(uri: string | undefined): string | undefined {
+  if (uri === undefined || !uri.startsWith("ucum:")) return undefined;
+  const segments = uri.slice("ucum:".length).split(":");
+  const marker = segments.indexOf("code");
+  if (marker < 1 || marker === segments.length - 1) return undefined;
+  if (segments.slice(0, marker).some((segment) => segment === "")) return undefined;
+  return segments.slice(marker + 1).join(":");
 }
 
 // A UCUM code as a UnitsML expression: terms are joined with "*", a term
@@ -134,9 +145,9 @@ function termExpression(token: string, invert: boolean, code: string): string {
 // "km" -> ["km", 1]; "s-2" -> ["s", -2]; "[degF]2" -> ["[degF]", 2].
 function splitAtom(token: string): [string, number] {
   if (!token.startsWith("[")) {
-    const match = token.match(/^(.+?)([+-]?\d+)$/u);
-    if (!match) return [token, 1];
-    return [match[1], Number.parseInt(match[2], 10)];
+    const start = exponentStart(token);
+    if (start < 0) return [token, 1];
+    return [token.slice(0, start), Number.parseInt(token.slice(start), 10)];
   }
   const close = token.indexOf("]");
   if (close < 0) {
@@ -148,6 +159,22 @@ function splitAtom(token: string): [string, number] {
     throw new UcumError(`[unitsml] Unexpected UCUM atom ${JSON.stringify(token)}.`);
   }
   return [token.slice(0, close + 1), Number.parseInt(rest, 10)];
+}
+
+// The index where a trailing signed-integer exponent starts in the token
+// ("s-2" -> 1), or -1 when it carries none; the atom before it is always
+// non-empty. Scanned backwards, so the work is linear in the token length.
+function exponentStart(token: string): number {
+  let start = token.length;
+  while (start > 0 && isDigit(token[start - 1])) start--;
+  if (start === token.length) return -1;
+  if (start === 0) return token.length >= 2 ? 1 : -1;
+  const signed = start - 1;
+  return signed >= 1 && (token[signed] === "+" || token[signed] === "-") ? signed : start;
+}
+
+function isDigit(ch: string): boolean {
+  return ch >= "0" && ch <= "9";
 }
 
 // The UnitsML spelling of a UCUM atom: the unit's code, or a prefix code
