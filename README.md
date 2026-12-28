@@ -151,6 +151,25 @@ const photon = await Quantity.parse(500, "nm");
 // "89875517873681764"
 ```
 
+`toUcum(formula)` composes the UCUM code of a parsed formula and `fromUcum(code)`
+reads a UCUM code back into a formula (asynchronous, like `parse`), through the
+`ucum` identifiers on the UnitsDB units and prefixes (the informative
+`ucum:…:code:<CODE>` reference stands in until a record carries the identifier).
+A formula is a product of unit powers, which UCUM writes with `.` and a signed
+exponent; a `/` reads as the opposite exponent and composes back as the canonical
+product. The unit's own UCUM code is written behind its UnitsML symbol. A root, a
+fractional power, a dimension and a unit without a UCUM code raise `UcumError`, as
+does a code with an unknown unit, a numeric factor or a broken atom. The same
+vectors as unitsml-ruby are replayed from the shared unitsml-testsuite
+`corpora/ucum` (`npm run replay:ucum`).
+
+```ts
+toUcum(await parse("kg*m/s^2")); // "kg.m.s-2"
+toUcum(await parse("degC"));     // "Cel"
+(await fromUcum("kg.m.s-2")).normText; // "kg*m*s^-2"
+(await fromUcum("[degF]2")).normText;  // "degF^2"
+```
+
 A caller register supplies factors and affine offsets for units that
 UnitsDB cannot convert. `withRegister` validates the entries first (exact
 decimal or rational strings, a positive factor, dimensions matching the
