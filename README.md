@@ -205,7 +205,7 @@ unitsml-ruby replays; every case kind runs and a missing corpus fails.
 ## MCP server
 
 The package ships `unitsml-mcp`, a Model Context Protocol server (JSON-RPC
-2.0 over stdio, no extra dependencies) that exposes the runtime as four
+2.0 over stdio, no extra dependencies) that exposes the runtime as six
 tools:
 
 | Tool | Arguments | Result |
@@ -214,10 +214,12 @@ tools:
 | `render_unit` | `expression`, `format` (`xml`, `mathml`, `latex`, `asciimath`, `html`, `unicode`) | the render |
 | `convert_quantity` | `value`, `from`, `to`, optional `equivalence` | exact `value` (rational string), `decimal`, `unit` |
 | `lookup_unit` | `query`, optional `limit` | matching UnitsDB units: identifiers, names, symbols, primary quantity kind, scale, unit system, root flag |
+| `to_ucum` | `expression` | the UCUM code, `{ "ucum": "..." }` |
+| `from_ucum` | `code` | the parsed UnitsML expression: `norm_text`, `dimension_id`, `dimension_vector`, `quantity_kind` |
 
 A unit error (an unparseable expression, a failed conversion, no matching
-record) comes back as a tool result with `isError: true` and the typed error
-message; an unknown tool or method is a JSON-RPC error.
+record, a UCUM refusal) comes back as a tool result with `isError: true` and
+the typed error message; an unknown tool or method is a JSON-RPC error.
 
 ```json
 {
@@ -230,7 +232,40 @@ message; an unknown tool or method is a JSON-RPC error.
 }
 ```
 
-`npm run smoke:mcp` spawns the server and runs a `tools/call` round trip.
+`npm run smoke:mcp` spawns the server and runs a `tools/call` round trip,
+including a `to_ucum`/`from_ucum` round trip.
+
+## Command line
+
+The package ships a `unitsml` command mirroring the unitsml-ruby CLI:
+`parse`, `convert` and `lookup`, with `version` and `help [COMMAND]`.
+
+```sh
+npx --package unitsml unitsml --help
+```
+
+| Command | Output |
+|---|---|
+| `unitsml parse EXPRESSION [--format xml\|mathml\|latex\|asciimath\|html\|unicode] [--json]` | normalised text, dimension and primary quantity kind; `--format` renders one format, `--json` includes it as `render` |
+| `unitsml convert VALUE UNIT --to TARGET [--equivalence spectral\|mass_energy\|temperature_energy] [--decimal] [--json]` | exact rational by default, the float with `--decimal` |
+| `unitsml lookup QUERY [--quantities \| --prefixes \| --dimensions] [--json]` | UnitsDB units (default), quantities, prefixes or dimensions |
+| `unitsml version` | the package version |
+| `unitsml help [COMMAND]` | usage, or one command's options |
+
+Exit codes are 0 on success, 1 on a UnitsML error (a parse or conversion
+failure, or a lookup with no match) and 2 on a usage error (with the message
+on stderr).
+
+```sh
+unitsml parse 'unitsml(degK)' --json
+unitsml parse m/s --format latex
+unitsml convert 100 km/h --to m/s              # 250/9 m/s
+unitsml convert 500 nm --to THz --equivalence spectral
+unitsml lookup degK
+unitsml lookup work --quantities --json
+```
+
+`npm run smoke:cli` spawns the command and runs the CLI round trips.
 
 ## Target shape
 
@@ -254,6 +289,7 @@ match. The shared conformance corpora live in
 ```sh
 npm install
 npm run build && npm test
+npm run smoke:cli       # the CLI round trips
 npm run smoke:workerd   # the packed package on workerd (wrangler dev)
 ```
 

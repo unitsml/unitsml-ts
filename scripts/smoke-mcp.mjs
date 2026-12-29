@@ -67,7 +67,7 @@ async function main() {
     const list = await server.request("tools/list", {});
     assert.deepEqual(
       list.result.tools.map((tool) => tool.name),
-      ["parse_unit", "render_unit", "convert_quantity", "lookup_unit"],
+      ["parse_unit", "render_unit", "convert_quantity", "lookup_unit", "to_ucum", "from_ucum"],
     );
 
     const parsed = JSON.parse(await callTool(server, "parse_unit", { expression: "m/s" }));
@@ -95,12 +95,30 @@ async function main() {
     const lookup = JSON.parse(await callTool(server, "lookup_unit", { query: "degK" }));
     assert.ok(lookup.units[0].symbols.includes("degK"));
 
+    const ucum = JSON.parse(await callTool(server, "to_ucum", { expression: "kg*m/s^2" }));
+    assert.equal(ucum.ucum, "kg.m.s-2");
+    const back = JSON.parse(await callTool(server, "from_ucum", { code: ucum.ucum }));
+    assert.equal(back.norm_text, "kg*m*s^-2");
+    assert.equal(back.dimension_id, "NISTd12");
+
+    const celsius = JSON.parse(await callTool(server, "to_ucum", { expression: "degC" }));
+    assert.equal(celsius.ucum, "Cel");
+    const fromCelsius = JSON.parse(await callTool(server, "from_ucum", { code: celsius.ucum }));
+    assert.equal(fromCelsius.norm_text, "degC");
+
     const failure = await server.request("tools/call", {
       name: "convert_quantity",
       arguments: { value: "1", from: "m", to: "s" },
     });
     assert.equal(failure.result.isError, true);
     assert.match(failure.result.content[0].text, /dimension mismatch/);
+
+    const refused = await server.request("tools/call", {
+      name: "to_ucum",
+      arguments: { expression: "sqrt(Hz)" },
+    });
+    assert.equal(refused.result.isError, true);
+    assert.match(refused.result.content[0].text, /UcumError: .*Cannot express Sqrt/);
 
     console.log("unitsml-mcp smoke: ok");
   } finally {
