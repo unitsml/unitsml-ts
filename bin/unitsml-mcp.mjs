@@ -11,8 +11,10 @@ import {
   Quantity,
   QuantityKind,
   Unitsdb,
+  fromUcum,
   parse,
   toMathmlString,
+  toUcum,
   toXml,
 } from "../dist/index.js";
 
@@ -113,6 +115,42 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "to_ucum",
+    description:
+      "Compose the UCUM code of a UnitsML AsciiUnits unit expression through the UCUM " +
+      "identifiers on its UnitsDB units and prefixes, e.g. kg*m/s^2 -> kg.m.s-2 and degC -> Cel. " +
+      "A root, a fractional power, a dimension or a unit without a UCUM code is refused.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        expression: {
+          type: "string",
+          description: 'Unit expression, e.g. "kg*m/s^2", "km/h" or "degC".',
+        },
+      },
+      required: ["expression"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "from_ucum",
+    description:
+      "Read a UCUM code back into a UnitsML expression through the UCUM identifiers of " +
+      "UnitsDB, e.g. kg.m.s-2 -> kg*m*s^-2 or Cel -> degC; returns its normalised text, " +
+      "dimension id and vector, and primary quantity kind.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: {
+          type: "string",
+          description: 'UCUM code, e.g. "kg.m.s-2", "km/h" or "Cel".',
+        },
+      },
+      required: ["code"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 function requireString(args, key) {
@@ -152,6 +190,10 @@ function optionalLimit(args) {
 
 async function parseUnit(args) {
   const formula = await parse(requireString(args, "expression"));
+  return formulaSummary(formula);
+}
+
+function formulaSummary(formula) {
   const quantity = new Quantity(0, formula);
   const vector = quantity.dimensionVector();
   return {
@@ -160,6 +202,16 @@ async function parseUnit(args) {
     dimension_vector: vector ? Object.fromEntries(vector) : null,
     quantity_kind: quantity.primaryKind()?.name ?? null,
   };
+}
+
+async function toUcumTool(args) {
+  const formula = await parse(requireString(args, "expression"));
+  return { ucum: toUcum(formula) };
+}
+
+async function fromUcumTool(args) {
+  const code = requireString(args, "code");
+  return formulaSummary(await fromUcum(code));
 }
 
 async function renderUnit(args) {
@@ -251,6 +303,8 @@ const HANDLERS = {
   render_unit: renderUnit,
   convert_quantity: convertQuantity,
   lookup_unit: lookupUnit,
+  to_ucum: toUcumTool,
+  from_ucum: fromUcumTool,
 };
 
 function initializeResult(params) {
@@ -264,7 +318,8 @@ function initializeResult(params) {
     capabilities: { tools: {} },
     serverInfo: SERVER_INFO,
     instructions:
-      "Parse, render and convert UnitsML unit expressions and look UnitsDB records up.",
+      "Parse, render and convert UnitsML unit expressions, convert to and from UCUM codes, " +
+      "and look UnitsDB records up.",
   };
 }
 

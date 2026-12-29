@@ -17,7 +17,14 @@ test("unitsml-mcp: initialize, tools/list and a tools/call round trip", async ()
 
     const list = await server.request("tools/list", {});
     const names = list.result.tools.map((tool) => tool.name);
-    assert.deepEqual(names, ["parse_unit", "render_unit", "convert_quantity", "lookup_unit"]);
+    assert.deepEqual(names, [
+      "parse_unit",
+      "render_unit",
+      "convert_quantity",
+      "lookup_unit",
+      "to_ucum",
+      "from_ucum",
+    ]);
     for (const tool of list.result.tools) {
       assert.equal(tool.inputSchema.type, "object");
       assert.ok(tool.description.length > 0);
@@ -51,6 +58,53 @@ test("unitsml-mcp: initialize, tools/list and a tools/call round trip", async ()
     assert.ok(lookup.units[0].symbols.includes("degK"));
     assert.equal(lookup.units[0].quantity_kind, "ITS-90 temperature (K)");
     assert.equal(lookup.units[0].scale, "continuous_ratio");
+
+    const ucum = JSON.parse(await callTool(server, "to_ucum", { expression: "kg*m/s^2" }));
+    assert.deepEqual(ucum, { ucum: "kg.m.s-2" });
+
+    const back = JSON.parse(await callTool(server, "from_ucum", { code: ucum.ucum }));
+    assert.equal(back.norm_text, "kg*m*s^-2");
+    assert.equal(back.dimension_id, "NISTd12");
+    assert.deepEqual(back.dimension_vector, { Mass: 1, Length: 1, Time: -2 });
+    assert.equal(back.quantity_kind, null);
+
+    const celsius = JSON.parse(await callTool(server, "to_ucum", { expression: "degC" }));
+    assert.deepEqual(celsius, { ucum: "Cel" });
+    const fromCelsius = JSON.parse(await callTool(server, "from_ucum", { code: "Cel" }));
+    assert.equal(fromCelsius.norm_text, "degC");
+    assert.equal(fromCelsius.quantity_kind, "ITS-90 temperature (°C)");
+  } finally {
+    server.close();
+  }
+});
+
+test("unitsml-mcp: a UCUM refusal is a tool error with the UcumError message", async () => {
+  const server = startMcpServer();
+  try {
+    const root = await server.request("tools/call", {
+      name: "to_ucum",
+      arguments: { expression: "sqrt(Hz)" },
+    });
+    assert.equal(root.result.isError, true);
+    assert.match(root.result.content[0].text, /UcumError: .*Cannot express Sqrt/);
+
+    const noCode = await server.request("tools/call", {
+      name: "to_ucum",
+      arguments: { expression: "rem" },
+    });
+    assert.equal(noCode.result.isError, true);
+    assert.match(noCode.result.content[0].text, /UcumError: .*No UCUM code for the unit/);
+
+    const unknown = await server.request("tools/call", {
+      name: "from_ucum",
+      arguments: { code: "bogus" },
+    });
+    assert.equal(unknown.result.isError, true);
+    assert.match(unknown.result.content[0].text, /UcumError: .*Unknown UCUM unit/);
+
+    const missing = await server.request("tools/call", { name: "to_ucum", arguments: {} });
+    assert.equal(missing.result.isError, true);
+    assert.match(missing.result.content[0].text, /argument "expression" must be a non-empty string/);
   } finally {
     server.close();
   }

@@ -6,6 +6,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
+    "unitsml": "bin/unitsml.mjs",
     "unitsml-mcp": "bin/unitsml-mcp.mjs"
   },
   "scripts": {
@@ -18,7 +19,8 @@
     "prepare": "npm run build",
     "smoke:browser": "node scripts/smoke-browser.mjs",
     "smoke:workerd": "node scripts/smoke-workerd.mjs",
-    "smoke:mcp": "node scripts/smoke-mcp.mjs"
+    "smoke:mcp": "node scripts/smoke-mcp.mjs",
+    "smoke:cli": "node scripts/smoke-cli.mjs"
   },
   "dependencies": {
     "@plurimath/mml": "github:plurimath/mml-ts#ba6d9a8589836c99af05f518d6c159998e643832",
