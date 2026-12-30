@@ -284,6 +284,35 @@ parse tree, UnitsML XML, MathML, LaTeX, AsciiMath and Unicode renders must
 match. The shared conformance corpora live in
 [unitsml-testsuite](https://github.com/unitsml/unitsml-testsuite).
 
+## Benchmarks
+
+`scripts/benchmark.mjs` is the reproducible benchmark: cold start, then
+throughput and memory over fixed 10-expression corpora — parse; LaTeX,
+AsciiMath, Unicode, HTML, MathML and UnitsML XML rendering; canonical,
+equivalence and logarithmic conversion; `toUcum` and `fromUcum`. One round
+is one pass over the corpus, so the default 1000 rounds is 10_000
+operations per throughput row (8_000 on the 8-pair logarithmic row). Each
+row warms up for up to 10 rounds before it is timed, so the throughput rows
+describe the warm path; the cold path is measured separately as the median
+of 5 fresh `node` processes: interpreter, module import, import + first
+parse (grammar artifact and engine), import + first `toXml` (MathML
+engines), and resident memory after load. Every run prints the versions and
+the hardware it measured with — compare numbers within one environment
+only. The conversion rows use the public string-target `convertTo`, so
+parsing the target is part of the measured work.
+
+```sh
+npm run build                        # the benchmark imports dist/
+node scripts/benchmark.mjs           # 1000 rounds, 5 cold-start samples
+node scripts/benchmark.mjs 100 3     # rounds, cold-start samples
+node scripts/benchmark.mjs --quick   # 10 rounds, 2 cold-start samples
+```
+
+The `benchmarks` workflow runs it nightly, on dispatch, and on pull requests
+that touch the workflow or the script (informational, never a gate). The
+workflow log is the published record: it carries the versions, hardware,
+cold-start line and throughput table for each run.
+
 ## Development
 
 ```sh

@@ -1,0 +1,32 @@
+name: benchmarks
+
+# Informational only (unitsml-ts#61), never a gate: runs the reproducible
+# benchmark nightly and on dispatch. The log carries the versions, hardware
+# and numbers; README.md quotes one such run.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 4 * * *"
+  pull_request:
+    paths:
+      - ".github/workflows/benchmarks.yml"
+      - "scripts/benchmark.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - run: npm install
+      - run: npm run build
+
+      - name: Benchmark
+        run: node scripts/benchmark.mjs
