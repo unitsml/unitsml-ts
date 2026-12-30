@@ -342,6 +342,12 @@ after each row without an explicit GC, so it is the process high-water mark
 under that row's churn, not a leak measurement — rendering UnitsML XML (the
 mml stack) and the conversion rows raise it most.
 
+GitHub-hosted `ubuntu-latest` runners are not homogeneous: a second run of
+the same code on an AMD EPYC 7763 runner was 1.2–2× slower across the rows
+(parse 920 ops/s, render UnitsML XML 475 ops/s, convert (canonical)
+1306 ops/s), so read the table as one runner's order of magnitude, not a
+fixed baseline.
+
 ## Development
 
 ```sh
