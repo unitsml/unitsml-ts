@@ -284,6 +284,70 @@ parse tree, UnitsML XML, MathML, LaTeX, AsciiMath and Unicode renders must
 match. The shared conformance corpora live in
 [unitsml-testsuite](https://github.com/unitsml/unitsml-testsuite).
 
+## Benchmarks
+
+`scripts/benchmark.mjs` is the reproducible benchmark: cold start, then
+throughput and memory over fixed 10-expression corpora — parse; LaTeX,
+AsciiMath, Unicode, HTML, MathML and UnitsML XML rendering; canonical,
+equivalence and logarithmic conversion; `toUcum` and `fromUcum`. One round
+is one pass over the corpus, so the default 1000 rounds is 10_000
+operations per throughput row (8_000 on the 8-pair logarithmic row). Each
+row warms up for up to 10 rounds before it is timed, so the throughput rows
+describe the warm path; the cold path is measured separately as the median
+of 5 fresh `node` processes: interpreter, module import, import + first
+parse (grammar artifact and engine), import + first `toXml` (MathML
+engines), and resident memory after load. Every run prints the versions and
+the hardware it measured with — compare numbers within one environment
+only. The conversion rows use the public string-target `convertTo`, so
+parsing the target is part of the measured work.
+
+```sh
+npm run build                        # the benchmark imports dist/
+node scripts/benchmark.mjs           # 1000 rounds, 5 cold-start samples
+node scripts/benchmark.mjs 100 3     # rounds, cold-start samples
+node scripts/benchmark.mjs --quick   # 10 rounds, 2 cold-start samples
+```
+
+The `benchmarks` workflow runs it nightly, on dispatch, and on pull requests
+that touch the workflow or the script (informational, never a gate).
+
+### Results
+
+One run on a GitHub-hosted `ubuntu-latest` runner (Intel Xeon Platinum 8573C,
+4 cores; [run 52677215880](https://github.com/unitsml/unitsml-ts/actions/runs/52677215880))
+with unitsml 0.1.0, unitsdb 0.1.2, asciiunits 0.1.0, `@plurimath/mml`
+0.1.0-alpha.0 and Node.js 24.24.0:
+
+| Row | ops/s | µs/op | RSS |
+|---|---:|---:|---:|
+| parse | 1157 | 864 | 190 MB |
+| render LaTeX | 1061240 | 0.9 | 213 MB |
+| render AsciiMath | 1015557 | 1.0 | 213 MB |
+| render Unicode | 1206674 | 0.8 | 213 MB |
+| render HTML | 859851 | 1.2 | 213 MB |
+| render MathML | 1359 | 736 | 225 MB |
+| render UnitsML XML | 906 | 1104 | 637 MB |
+| convert (canonical) | 1674 | 597 | 932 MB |
+| convert (equivalence) | 1836 | 545 | 1027 MB |
+| convert (logarithmic) | 1720 | 581 | 1027 MB |
+| toUcum | 1918212 | 0.5 | 1028 MB |
+| fromUcum | 1467 | 682 | 1028 MB |
+
+Cold start on the same runner: 0.024 s for the interpreter, 0.328 s for the
+module import, 0.402 s for import + first parse (grammar artifact and
+engine), 0.463 s for import + first `toXml` (MathML engines), and 176 MB
+resident after load. The string renders and `toUcum` are sub-microsecond;
+parse, MathML, UnitsML XML, conversion and `fromUcum` dominate. RSS is read
+after each row without an explicit GC, so it is the process high-water mark
+under that row's churn, not a leak measurement — rendering UnitsML XML (the
+mml stack) and the conversion rows raise it most.
+
+GitHub-hosted `ubuntu-latest` runners are not homogeneous: a second run of
+the same code on an AMD EPYC 7763 runner was 1.2–2× slower across the rows
+(parse 920 ops/s, render UnitsML XML 475 ops/s, convert (canonical)
+1306 ops/s), so read the table as one runner's order of magnitude, not a
+fixed baseline.
+
 ## Development
 
 ```sh
