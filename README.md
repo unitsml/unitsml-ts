@@ -309,9 +309,38 @@ node scripts/benchmark.mjs --quick   # 10 rounds, 2 cold-start samples
 ```
 
 The `benchmarks` workflow runs it nightly, on dispatch, and on pull requests
-that touch the workflow or the script (informational, never a gate). The
-workflow log is the published record: it carries the versions, hardware,
-cold-start line and throughput table for each run.
+that touch the workflow or the script (informational, never a gate).
+
+### Results
+
+One run on a GitHub-hosted `ubuntu-latest` runner (Intel Xeon Platinum 8573C,
+4 cores; [run 52677215880](https://github.com/unitsml/unitsml-ts/actions/runs/52677215880))
+with unitsml 0.1.0, unitsdb 0.1.2, asciiunits 0.1.0, `@plurimath/mml`
+0.1.0-alpha.0 and Node.js 24.24.0:
+
+| Row | ops/s | µs/op | RSS |
+|---|---:|---:|---:|
+| parse | 1157 | 864 | 190 MB |
+| render LaTeX | 1061240 | 0.9 | 213 MB |
+| render AsciiMath | 1015557 | 1.0 | 213 MB |
+| render Unicode | 1206674 | 0.8 | 213 MB |
+| render HTML | 859851 | 1.2 | 213 MB |
+| render MathML | 1359 | 736 | 225 MB |
+| render UnitsML XML | 906 | 1104 | 637 MB |
+| convert (canonical) | 1674 | 597 | 932 MB |
+| convert (equivalence) | 1836 | 545 | 1027 MB |
+| convert (logarithmic) | 1720 | 581 | 1027 MB |
+| toUcum | 1918212 | 0.5 | 1028 MB |
+| fromUcum | 1467 | 682 | 1028 MB |
+
+Cold start on the same runner: 0.024 s for the interpreter, 0.328 s for the
+module import, 0.402 s for import + first parse (grammar artifact and
+engine), 0.463 s for import + first `toXml` (MathML engines), and 176 MB
+resident after load. The string renders and `toUcum` are sub-microsecond;
+parse, MathML, UnitsML XML, conversion and `fromUcum` dominate. RSS is read
+after each row without an explicit GC, so it is the process high-water mark
+under that row's churn, not a leak measurement — rendering UnitsML XML (the
+mml stack) and the conversion rows raise it most.
 
 ## Development
 
