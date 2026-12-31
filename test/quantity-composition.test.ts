@@ -292,7 +292,9 @@ test("isolation: scalar and additive results get independent trees (:373, :390)"
 // --- unknown text (spec :470) ---
 
 test("unknown text: an unknown unit or prefix is the parser's failure (:471)", async () => {
-  for (const source of ["foo", "xm"]) {
+  // "foo" is now f + o (femto-octet) since the octet symbol "o" joined the
+  // grammar; xyz and xm have no prefix+unit decomposition.
+  for (const source of ["xyz", "xm"]) {
     await assert.rejects(() => Quantity.parse(1, source), ParseError);
   }
 });
