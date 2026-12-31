@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 
 import {
+  ConversionDefinition,
   EQUIVALENCE_NAMES,
   Quantity,
   QuantityKind,
@@ -50,6 +51,9 @@ is printed; --decimal prints the float.
 Options:
   --to TARGET          target unit expression (required)
   --equivalence NAME   convert across dimensions: ${EQUIVALENCES.join(", ")}
+  --definitions FILE   XML with a <Unit xml:id="..."><Conversions>
+                       Float64ConversionFrom definition; xml:id must be
+                       the unit's identifier or symbol id
   --decimal            print the result as a decimal
   --json               print a JSON object
 `,
@@ -210,7 +214,11 @@ async function parseJson(formula, quantity, options) {
 async function convertCommand(argv, out) {
   const { help: wantsHelp, options, positionals } = parseOptions(argv, {
     flags: { "--decimal": "decimal", "--json": "json" },
-    values: { "--to": "target", "--equivalence": "equivalence" },
+    values: {
+      "--to": "target",
+      "--equivalence": "equivalence",
+      "--definitions": "definitions",
+    },
     choices: { equivalence: EQUIVALENCES },
   });
   if (wantsHelp) return help("convert", out);
@@ -219,11 +227,46 @@ async function convertCommand(argv, out) {
 
   const value = parseValue(positionals[0]);
   const quantity = await Quantity.parse(value, positionals[1]);
-  const convertOptions =
-    options.equivalence === undefined ? {} : { equivalence: options.equivalence };
+  const convertOptions = {};
+  if (options.equivalence !== undefined) convertOptions.equivalence = options.equivalence;
+  if (options.definitions !== undefined) {
+    convertOptions.definitions = loadDefinitions(options.definitions);
+  }
   const result = await quantity.convertTo(options.target, convertOptions);
   puts(out, convertOutput(result, options));
   return 0;
+}
+
+const UNIT_ELEMENT = /<(?:[A-Za-z_][\w.-]*:)?Unit\b((?:[^>"']|"[^"]*"|'[^']*')*?)\/?>/;
+const FLOAT64_ELEMENT =
+  /<(?:[A-Za-z_][\w.-]*:)?Float64ConversionFrom\b(?:[^>"']|"[^"]*"|'[^']*')*?\/?>/;
+const XML_ATTRIBUTE = /([A-Za-z_][\w.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+
+// The file is one UnitsML Unit document; its xml:id (the unit's identifier
+// or symbol id) keys the Float64ConversionFrom definition, as the
+// unitsml-ruby and unitsml-rs CLIs read it.
+function loadDefinitions(path) {
+  let xml;
+  try {
+    xml = readFileSync(path, "utf8");
+  } catch (error) {
+    throw new CliError(2, `--definitions cannot read ${path}: ${errorMessage(error)}`);
+  }
+  const needs = () =>
+    new CliError(2, "--definitions needs a Unit xml:id and a Float64ConversionFrom");
+  const unit = UNIT_ELEMENT.exec(xml);
+  if (unit === null) throw needs();
+  let unitId;
+  for (const match of unit[1].matchAll(XML_ATTRIBUTE)) {
+    if (match[1] === "id" || match[1].endsWith(":id")) {
+      unitId = match[2] ?? match[3] ?? "";
+      break;
+    }
+  }
+  if (!unitId) throw needs();
+  const definition = FLOAT64_ELEMENT.exec(xml);
+  if (definition === null) throw needs();
+  return { [unitId]: ConversionDefinition.fromXml(definition[0]) };
 }
 
 function parseValue(text) {
