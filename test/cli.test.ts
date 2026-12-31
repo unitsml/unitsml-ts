@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { runCli } from "../scripts/smoke-cli.mjs";
 
@@ -16,6 +18,7 @@ test("unitsml CLI: help, version and unknown commands", () => {
   const commandHelp = runCli("help", "convert");
   assert.equal(commandHelp.status, 0);
   assert.match(commandHelp.stdout, /Usage: unitsml convert VALUE UNIT --to TARGET/);
+  assert.match(commandHelp.stdout, /--definitions FILE/);
 
   const unknownHelp = runCli("help", "bogus");
   assert.equal(unknownHelp.status, 0);
@@ -121,6 +124,66 @@ test("unitsml CLI: convert prints the exact rational, decimal or JSON", () => {
   const massEnergy = runCli("convert", "1", "kg", "--to", "J", "--equivalence", "mass_energy");
   assert.equal(massEnergy.status, 0);
   assert.equal(massEnergy.stdout.trim(), "89875517873681764 J");
+});
+
+test("unitsml CLI: convert applies a --definitions file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "unitsml-cli-"));
+  try {
+    const path = join(dir, "degf.xml");
+    writeFileSync(
+      path,
+      [
+        '<?xml version="1.0"?>',
+        '<Unit xmlns="https://schemas.unitsml.org/unitsml/1.0" xml:id="degF">',
+        "  <Conversions>",
+        '    <Float64ConversionFrom xml:id="degF_from_K" initialUnit="#NISTu5" initialAddend="-273.15" multiplicand="9" divisor="5" finalAddend="32" exact="true"/>',
+        "  </Conversions>",
+        "</Unit>",
+        "",
+      ].join("\n"),
+    );
+    const toF = runCli("convert", "20", "degC", "--to", "degF", "--definitions", path);
+    assert.equal(toF.status, 0, toF.stderr);
+    assert.equal(toF.stdout.trim(), "68 degF");
+    const toC = runCli("convert", "68", "degF", "--to", "degC", "--definitions", path);
+    assert.equal(toC.status, 0, toC.stderr);
+    assert.equal(toC.stdout.trim(), "20 degC");
+    const json = runCli("convert", "20", "degC", "--to", "degF", "--definitions", path, "--json");
+    assert.equal(json.status, 0, json.stderr);
+    assert.deepEqual(JSON.parse(json.stdout), { value: "68", decimal: "68", unit: "degF" });
+
+    const unreadable = runCli(
+      "convert",
+      "20",
+      "degC",
+      "--to",
+      "degF",
+      "--definitions",
+      join(dir, "missing.xml"),
+    );
+    assert.equal(unreadable.status, 2);
+    assert.match(unreadable.stderr, /--definitions cannot read/);
+
+    const badPath = join(dir, "bad.xml");
+    writeFileSync(
+      badPath,
+      '<Unit xmlns="https://schemas.unitsml.org/unitsml/1.0"><Conversions/></Unit>\n',
+    );
+    const noId = runCli("convert", "20", "degC", "--to", "degF", "--definitions", badPath);
+    assert.equal(noId.status, 2);
+    assert.match(noId.stderr, /--definitions needs a Unit xml:id and a Float64ConversionFrom/);
+
+    const specialPath = join(dir, "special.xml");
+    writeFileSync(
+      specialPath,
+      '<Unit xml:id="x"><Conversions><SpecialConversionFrom xml:id="s" initialUnit="#NISTu5" conversionURL="https://example.com/convert"/></Conversions></Unit>\n',
+    );
+    const special = runCli("convert", "20", "degC", "--to", "degF", "--definitions", specialPath);
+    assert.equal(special.status, 2);
+    assert.match(special.stderr, /--definitions needs a Unit xml:id and a Float64ConversionFrom/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("unitsml CLI: convert errors distinguish the unitsml error from usage", () => {

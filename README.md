@@ -247,7 +247,7 @@ npx --package unitsml unitsml --help
 | Command | Output |
 |---|---|
 | `unitsml parse EXPRESSION [--format xml\|mathml\|latex\|asciimath\|html\|unicode] [--json]` | normalised text, dimension and primary quantity kind; `--format` renders one format, `--json` includes it as `render` |
-| `unitsml convert VALUE UNIT --to TARGET [--equivalence spectral\|mass_energy\|temperature_energy] [--decimal] [--json]` | exact rational by default, the float with `--decimal` |
+| `unitsml convert VALUE UNIT --to TARGET [--equivalence spectral\|mass_energy\|temperature_energy] [--definitions FILE] [--decimal] [--json]` | exact rational by default, the float with `--decimal`; `--definitions` reads a `Float64ConversionFrom` from a UnitsML `Unit` XML document keyed by its `xml:id` |
 | `unitsml lookup QUERY [--quantities \| --prefixes \| --dimensions] [--json]` | UnitsDB units (default), quantities, prefixes or dimensions |
 | `unitsml version` | the package version |
 | `unitsml help [COMMAND]` | usage, or one command's options |
@@ -261,9 +261,15 @@ unitsml parse 'unitsml(degK)' --json
 unitsml parse m/s --format latex
 unitsml convert 100 km/h --to m/s              # 250/9 m/s
 unitsml convert 500 nm --to THz --equivalence spectral
+unitsml convert 20 degC --to degF --definitions degf.xml   # 68 degF
 unitsml lookup degK
 unitsml lookup work --quantities --json
 ```
+
+`--definitions FILE` takes one UnitsML `Unit` document whose `xml:id` names the
+unit (its identifier or symbol id) and whose `Conversions` holds a
+`Float64ConversionFrom`; the definition replaces that unit's canonical factor
+and offset for the conversion.
 
 `npm run smoke:cli` spawns the command and runs the CLI round trips.
 
