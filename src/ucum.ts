@@ -192,32 +192,44 @@ function resolveAtom(atom: string, code: string): string {
 
 function resolvePrefixed(atom: string, units: Map<string, string>): string | undefined {
   const prefixes = prefixSymbols();
-  const candidates = [...prefixes.keys()]
-    .filter((prefix) => atom.startsWith(prefix) && atom.length > prefix.length)
-    .sort((a, b) => b.length - a.length);
-  for (const prefix of candidates) {
+  for (const prefix of prefixes.byLength) {
+    if (!atom.startsWith(prefix) || atom.length <= prefix.length) continue;
     const unit = units.get(atom.slice(prefix.length));
-    if (unit !== undefined) return `${prefixes.get(prefix)}${unit}`;
+    if (unit !== undefined) return `${prefixes.symbols.get(prefix)}${unit}`;
   }
   return undefined;
 }
 
+// The UCUM symbol maps are derived from the bundled UnitsDB dataset and
+// built once per process; every fromUcum call reuses them.
+let cachedUnitSymbols: Map<string, string> | undefined;
+let cachedPrefixSymbols: { symbols: Map<string, string>; byLength: string[] } | undefined;
+
 function unitSymbols(): Map<string, string> {
-  const map = new Map<string, string>();
-  for (const record of Unitsdb.units as UnitRecord[]) {
-    const code = ucumCode(record);
-    const symbol = record.symbols?.[0]?.id;
-    if (code !== undefined && symbol !== undefined) map.set(code, symbol);
+  if (cachedUnitSymbols === undefined) {
+    const map = new Map<string, string>();
+    for (const record of Unitsdb.units as UnitRecord[]) {
+      const code = ucumCode(record);
+      const symbol = record.symbols?.[0]?.id;
+      if (code !== undefined && symbol !== undefined) map.set(code, symbol);
+    }
+    cachedUnitSymbols = map;
   }
-  return map;
+  return cachedUnitSymbols;
 }
 
-function prefixSymbols(): Map<string, string> {
-  const map = new Map<string, string>();
-  for (const record of Unitsdb.prefixes as PrefixRecord[]) {
-    const code = ucumCode(record);
-    const symbol = record.symbols?.[0]?.ascii;
-    if (code !== undefined && symbol !== undefined) map.set(code, symbol);
+function prefixSymbols(): { symbols: Map<string, string>; byLength: string[] } {
+  if (cachedPrefixSymbols === undefined) {
+    const symbols = new Map<string, string>();
+    for (const record of Unitsdb.prefixes as PrefixRecord[]) {
+      const code = ucumCode(record);
+      const symbol = record.symbols?.[0]?.ascii;
+      if (code !== undefined && symbol !== undefined) symbols.set(code, symbol);
+    }
+    const byLength = [...symbols.keys()].sort(
+      (a, b) => b.length - a.length || (a < b ? -1 : a > b ? 1 : 0),
+    );
+    cachedPrefixSymbols = { symbols, byLength };
   }
-  return map;
+  return cachedPrefixSymbols;
 }
