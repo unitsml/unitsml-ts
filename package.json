@@ -24,8 +24,8 @@
   },
   "dependencies": {
     "@plurimath/mml": "github:plurimath/mml-ts#ba6d9a8589836c99af05f518d6c159998e643832",
-    "asciiunits": "git+https://github.com/unitsml/asciiunits-ts.git#580e0ed693758c220ba7bc9743b956b6ecc8d030",
-    "unitsdb": "git+https://github.com/unitsml/unitsdb-ts.git#5d1975cb40d6d6f3bd8f2db9d12a27f5e7d474ab",
+    "asciiunits": "git+https://github.com/unitsml/asciiunits-ts.git#31e07f9111254f4c2c9c16db54b06324f41ead08",
+    "unitsdb": "git+https://github.com/unitsml/unitsdb-ts.git#a1d85d528a118fbafe18efc2613e07f93109804b",
     "unitsdb-locale": "^0.1.2"
   },
   "devDependencies": {
