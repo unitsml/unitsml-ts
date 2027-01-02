@@ -505,6 +505,27 @@ function agree(
 
 /** [factor, offset] for one unit record at the given power. */
 export function recordFactor(record: ConversionRecord, power: Rational): [Rational, Rational] {
+  const key = power.toString();
+  const byPower = recordFactorCache.get(record);
+  const cached = byPower?.get(key);
+  if (cached !== undefined) return cached;
+
+  const value = recordFactorUncached(record, power);
+  let cache = byPower;
+  if (cache === undefined) {
+    cache = new Map();
+    recordFactorCache.set(record, cache);
+  }
+  cache.set(key, value);
+  return value;
+}
+
+const recordFactorCache = new WeakMap<ConversionRecord, Map<string, [Rational, Rational]>>();
+
+function recordFactorUncached(
+  record: ConversionRecord,
+  power: Rational,
+): [Rational, Rational] {
   const cc = record.canonical_conversion;
   if (cc) return conversionFactor(cc, power);
 
@@ -616,6 +637,32 @@ function unitDimensions(
   visited: ConversionRecord[],
 ): CanonicalDimensionEntry[] | undefined {
   if (record === undefined || visited.includes(record)) return undefined;
+  if (visited.length === 0) {
+    const key = power.toString();
+    const byPower = unitDimensionsCache.get(record);
+    if (byPower?.has(key)) return byPower.get(key);
+    const value = unitDimensionsUncached(record, power, visited);
+    let cache = byPower;
+    if (cache === undefined) {
+      cache = new Map();
+      unitDimensionsCache.set(record, cache);
+    }
+    cache.set(key, value);
+    return value;
+  }
+  return unitDimensionsUncached(record, power, visited);
+}
+
+const unitDimensionsCache = new WeakMap<
+  ConversionRecord,
+  Map<string, CanonicalDimensionEntry[] | undefined>
+>();
+
+function unitDimensionsUncached(
+  record: ConversionRecord,
+  power: Rational,
+  visited: ConversionRecord[],
+): CanonicalDimensionEntry[] | undefined {
   const seen = [...visited, record];
   const symbol = record.symbols?.[0]?.id;
   const u2d = symbol === undefined ? undefined : U2D[symbol];
